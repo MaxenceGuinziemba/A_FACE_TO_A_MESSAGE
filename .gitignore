@@ -93,15 +93,20 @@ temp/
 # Audio/Video outputs (generated files)
 outputs/
 *.wav
-*.mp3
 *.mp4
 *.avi
+# MP3 : on exclut le bulk mais on garde les démos
+data/audio/full/*.mp3
+# Autoriser explicitement les démos
+!data/audio/demo/*.mp3
 
 # 3D models and large assets
 *.fbx
 *.obj
 *.blend1
 *.blend2
+# Autoriser les modèles GLB légers (<2MB)
+!data/models/*.glb
 
 # OS files
 Thumbs.db

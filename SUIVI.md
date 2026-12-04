@@ -1,277 +1,166 @@
-# Suivi du projet — A FACE TO A MESSAGE
+# Journal de bord — A FACE TO A MESSAGE
 
-## 10 octobre 2026
-
-### Ce qui a été fait
-
-**Setup du projet**
-- Clone du repo GitHub (`MaxenceGuinziemba/A_FACE_TO_A_MESSAGE`)
-- Structure du projet créée : `src/`, `data/`, `notebooks/`, `docs/`, `config/`, `models/`, `tests/`
-- Environnement virtuel `.venv` (Python 3.11) + packages installés en global
-- Configuration SSH GitHub (clé `id_ed25519` via `github.com-maxence`)
-- Branches : `main` (docs), `data-management` (code + données)
-- Kernel Jupyter configuré (`AFTAM (.venv)`)
-
-**Documentation**
-- `README.md` — vue d'ensemble + quick start
-- `docs/PROJECT.md` — contexte complet + données
-- `docs/SETUP.md` — installation
-- `docs/DATA_PIPELINE.md` — gestion données
-- Consolidation de 9 fichiers .md en 4 fichiers organisés
-
-**Données**
-- Chargement du corpus Excel (3 feuilles : Familles 1, Familles 2, Nouvelle Plateforme)
-- Nettoyage : suppression lignes sans `testimony` ni `self_description`
-- Corpus propre : **8,707 messages** exploitables
-- Sauvegarde : `data/processed/corpus.csv` et `.parquet`
-
-**Analyse émotionnelle (v1 — à corriger)**
-- Sentiment (XLM-RoBERTa multilingual) : **fonctionne bien**
-  - 64% positif, 18% neutre, 17% négatif
-- Émotions (DistilRoBERTa anglais) : **résultats aberrants** — modèle anglais sur texte français
-  - `disgust` et `anger` dominent alors que les messages parlent de solidarité
-  - → À remplacer par un modèle multilingue ou supprimer
-- Lexique contextuel (8 dimensions) : **concept bon, scores trop faibles**
-  - Solidarité (52%), Chaleur (26%), Empathie (9%), Urgence (5%)
-  - Scores moyens ~0.07 → l'interpolation vers les paramètres avatar ne fait rien
-- Paramètres avatar : **bug de normalisation**
-  - Voix et visage restent aux valeurs par défaut (0.00, 0.50)
-  - `voice_speed` monte à 4.2 (devrait être max 1.5)
-
-### Problèmes identifiés
-
-| # | Problème | Impact | Priorité |
-|---|----------|--------|----------|
-| 1 | Modèle émotions anglais donne des résultats absurdes sur du français | Données émotion inutilisables | Haute |
-| 2 | Scores du lexique trop faibles (mean ~0.07) | Paramètres avatar ne bougent pas | Haute |
-| 3 | Bug normalisation `compute_avatar_params` | voice_speed dépasse les ranges | Haute |
-| 4 | Pas de modèle français dédié pour les émotions | Analyse émotionnelle limitée au sentiment + lexique | Moyenne |
-
-### Prochaines étapes
-
-- [ ] Virer le modèle DistilRoBERTa anglais ou le remplacer par un modèle multilingue
-- [ ] Renforcer le lexique contextuel (augmenter les mots-clés, ajuster la normalisation)
-- [ ] Corriger `compute_avatar_params` (normalisation, ranges)
-- [ ] Tester un modèle français (CamemBERT sentiment, ou modèle d'émotions multilingue)
-- [ ] Valider que les paramètres avatar varient réellement entre messages différents
-- [ ] Commencer l'intégration TTS (Text-to-Speech)
-
-## 19 octobre 2026 — Correction du notebook émotionnel
-
-- Retrait du classifieur d'émotions entraîné uniquement en anglais, qui attribuait notamment « disgust » et « anger » à des témoignages français.
-- Le modèle multilingue de polarité a d'abord été conservé avec une mise en garde, puis désactivé après vérification de faux négatifs sur des messages exprimant une intention solidaire.
-- Détection lexicale française rendue plus stricte (frontières de mots, accents, négation locale); les messages sans indice lexical ne sont plus artificiellement classés comme « solidarité ».
-- Correction de l'interpolation des paramètres avatar : moyennes pondérées et valeurs bornées selon les plages documentées.
-- Tests unitaires ajoutés. Les sorties ont été recalculées en exécutant `02_emotion.ipynb` de haut en bas; une validation humaine du lexique reste nécessaire.
-
-## 19 octobre 2026 — Suppression des polarités trompeuses
-
-- La pièce jointe reçue montrait encore l'ancienne version du notebook, et les sorties CSV/Parquet contenaient toujours les anciennes colonnes `sentiment_label`, `emo_*` et des vitesses avatar non bornées.
-- Vérification sur des exemples : le modèle Twitter donnait « négatif » à « Je veux venir en aide aux Syriens » et à des propositions d'hébergement, malgré une intention d'aide explicite.
-- Le notebook n'utilise donc plus le classifieur positif/neutre/négatif ; il ne produit que les indices du lexique contextuel français et indique `non_determinee` en l'absence d'indice.
-- Cause des paramètres avatar constants : le notebook transmettait des clés `dim_*` au mapping qui attend des noms de dimensions sans préfixe, ce qui donnait les valeurs par défaut à tous les messages. Le mapping des scores est corrigé et une assertion empêche cette régression.
-- Le CSV/Parquet émotionnel, la configuration avatar et les statistiques ont été recalculés depuis le corpus brut. Les paramètres varient maintenant sur les 8 707 messages (ex. `voice_speed` : 0,75–1,20). Une polarité supervisée nécessitera des annotations humaines représentatives et une évaluation dédiée.
-
-### Fichiers produits
-
-```
-data/processed/
-├── corpus.csv              — 8,707 messages nettoyés
-├── corpus.parquet           — idem, format compressé
-├── corpus_stats.json        — statistiques du corpus
-├── corpus_with_emotions.csv — messages + émotions + params avatar (v1, à corriger)
-├── corpus_with_emotions.parquet
-├── avatar_config.json       — mapping émotion → voix/visage
-└── emotion_stats.json       — stats émotionnelles
-
-notebooks/
-├── 01_corpus.ipynb          — extraction et nettoyage du corpus
-└── 02_emotion.ipynb         — analyse émotionnelle (v1)
-```
+> Journal de recherche-création : transformer 20 000 témoignages de solidarité en avatars émotionnels interactifs pour le Musée national de l'histoire de l'immigration.
 
 ---
 
-## 22 novembre 2026
+## 10 octobre 2026 — Lancement et premières explorations
 
-### Ce qui a été fait
+### Contexte
 
-**Analyse émotionnelle v2 — tous les bugs corrigés**
+Premier jour sur le projet. L'objectif est ambitieux : il s'agit de donner une forme visuelle et vocale à un corpus de ~20 000 messages de familles proposant d'héberger des réfugiés (plateforme « Comme à la maison », Singa). Le livrable final est un mur de visages 3D (4m × 1.15m) pour le Musée de l'immigration.
 
-1. **Modèle DistilRoBERTa anglais supprimé** ✓
-   - Donnait `disgust` (2302) et `anger` (1146) sur un corpus de solidarité
-   - Remplacé par un lexique v2 élargi + validation zero-shot multilingue
+### Mise en place
 
-2. **Lexique contextuel v2 — 3× plus de patterns** ✓
-   - Matching par racines (ex: `accueil` → accueillir, accueilli, accueillant…) + phrases multi-mots
-   - ~25 racines + ~20 phrases par dimension (vs ~20 mots exacts en v1)
-   - Couverture : **71.1%** des messages ont au moins une dimension détectée
-   - Module réutilisable : `src/analysis/emotion_v2.py`
+J'ai structuré le repo avec une séparation `main` (documentation) / `data-management` (code + données). Le corpus brut vient de 3 fichiers Excel fusionnés. Après nettoyage (suppression des lignes sans texte exploitable), il reste **8 707 messages**.
 
-3. **Bug normalisation `compute_avatar_params` corrigé** ✓
-   - **v1 bug** : valeurs par défaut (speed=1.0, energy=0.5) ajoutées au cumul pondéré avant division → voice_speed montait à 4.2
-   - **v2 fix** : cumul part de zéro, défauts utilisés uniquement si aucune dimension détectée
-   - Clamping ajouté pour garantir les plages valides
+Le corpus est riche mais hétérogène : certains messages font 2 mots (« avec plaisir »), d'autres plusieurs paragraphes décrivant un appartement. Cette variété pose un vrai défi pour l'analyse émotionnelle — un message court n'est pas moins chargé émotionnellement, mais il contient moins d'indices linguistiques.
 
-4. **Validation zero-shot multilingue** ✓
-   - XLM-RoBERTa-large-XNLI testé sur un échantillon de 50 messages
-   - Confirme la cohérence des dimensions contextuelles
-   - Trop lent pour le corpus complet (~4s/message), utilisé en validation uniquement
+→ Notebook : [`notebooks/01_corpus.ipynb`](notebooks/01_corpus.ipynb)
 
-5. **Validation automatique des paramètres avatar** ✓
-   - Fonction `validate_avatar_params()` vérifie plages et variance
-   - **Tous les paramètres dans les plages valides**
+### Première tentative d'analyse émotionnelle (v1) — échec instructif
 
-### Résultats v2 vs v1
+J'ai testé deux approches complémentaires :
 
-| Paramètre | v1 (bug) | v2 (corrigé) | Plage valide |
-|-----------|----------|--------------|--------------|
-| voice_speed | **2.09** ✗ | **0.98** ✓ | [0.5, 1.5] |
-| voice_energy | **1.10** ✗ | **0.57** ✓ | [0, 1] |
-| voice_warmth | **1.23** ✗ | **0.69** ✓ | [0, 1] |
-| face_eyes | **1.21** ✗ | **0.67** ✓ | [0, 1] |
-| face_gaze | **1.29** ✗ | **0.77** ✓ | [0, 1] |
-| voice_pitch | 0.03 ✓ | 0.04 ✓ | [-1, 1] |
-| face_eyebrows | 0.13 ✓ | 0.14 ✓ | [-1, 1] |
-| face_mouth | 0.16 ✓ | 0.19 ✓ | [-1, 1] |
+**1. Classification par modèle pré-entraîné** — J'ai utilisé DistilRoBERTa (Hugging Face) pour classifier les émotions. Problème : le modèle est entraîné en anglais. Sur un corpus français de solidarité, il attribue massivement `disgust` (2 302 messages) et `anger` (1 146). C'est un non-sens total pour des messages de type « je souhaite accueillir une famille syrienne ». Leçon : un modèle anglais sur du texte français, même court, produit des résultats inutilisables.
 
-### Problèmes résolus
+**2. Lexique contextuel français** — J'ai défini 8 dimensions émotionnelles adaptées au corpus (Solidarité, Empathie, Chaleur, Espoir, Urgence, Détermination, Indignation, Tristesse) avec des mots-clés en français. Le concept est bon, mais la première version du lexique est trop limitée (~20 mots par dimension) et les scores sont trop faibles (moyenne ~0.07). Résultat : tous les paramètres avatar sont identiques d'un message à l'autre.
 
-| # | Problème (v1) | Statut |
-|---|---------------|--------|
-| 1 | Modèle émotions anglais donne des résultats absurdes | ✓ **Supprimé** — remplacé par lexique v2 |
-| 2 | Scores du lexique trop faibles (mean ~0.07) | ✓ **Corrigé** — scores v2 plus élevés + meilleure variance |
-| 3 | Bug normalisation `compute_avatar_params` | ✓ **Corrigé** — cumul part de zéro + clamping |
-| 4 | Pas de modèle français dédié | ✓ **Contourné** — validation zero-shot + lexique contextuel adapté au corpus |
+**3. Bug de normalisation** — En plus, j'ai trouvé un bug dans `compute_avatar_params` : les valeurs par défaut (speed=1.0, energy=0.5) étaient ajoutées au cumul pondéré *avant* la division, ce qui faisait monter `voice_speed` jusqu'à 4.2 (maximum autorisé : 1.5).
 
-### Fichiers produits / modifiés
-
-```
-src/analysis/
-└── emotion_v2.py              — NOUVEAU : module réutilisable (lexique, scoring, avatar params)
-
-scripts/
-└── build_emotion_notebook.py  — NOUVEAU : génère le notebook 02_emotion.ipynb
-
-notebooks/
-├── 01_corpus.ipynb            — inchangé
-└── 02_emotion.ipynb           — RÉÉCRIT : pipeline v2 complet
-
-data/processed/
-├── corpus_with_emotions.csv   — À RÉGÉNÉRER en exécutant le notebook
-├── corpus_with_emotions.parquet
-├── avatar_config.json         — À RÉGÉNÉRER (v2 avec lexique + ranges)
-└── emotion_stats.json         — À RÉGÉNÉRER (v2 avec variance + coverage)
-```
-
-**Text-to-Speech — voix expressives françaises** ✓
-
-6. **Moteur TTS avec prosodie émotionnelle** ✓
-   - Edge TTS (Microsoft) : 5 voix françaises naturelles, contrôle SSML complet
-   - Module réutilisable : `src/tts/engine.py`
-   - Mapping automatique : paramètres avatar → pitch, speed, volume, pauses SSML
-
-7. **Sélection de voix par émotion** ✓
-   - 5 voix avec personnalités distinctes :
-     - **Vivienne** (empathie, chaleur) — chaleureuse, maternelle
-     - **Remy** (solidarité, détermination) — engagé, déterminé
-     - **Denise** (tristesse) — douce, réflexive
-     - **Henri** (urgence, indignation) — assertif, véhément
-     - **Eloise** (espoir) — jeune, optimiste
-   - Sélection automatique basée sur la dimension dominante + paramètres voix
-
-8. **Variation prosodique par phrase** ✓
-   - Première phrase : légèrement plus lente (introduction)
-   - Dernière phrase : ralentissement conclusif ou montée interrogative
-   - `!` → plus d'énergie et de débit
-   - `?` → montée de pitch
-   - `…` → ralentissement, volume plus bas
-   - Pauses inter-phrases proportionnelles à la chaleur (200-600ms)
-
-9. **Demo interactive** ✓
-   - 8 fichiers audio générés (un par dimension émotionnelle)
-   - Player HTML interactif avec audio embarqué : `data/audio/demo/player.html`
-   - Visualisation des paramètres voix pour chaque message
-   - Génération batch asynchrone (5 messages en parallèle)
-
-**TTS v2 — corrections qualité et cohérence** ✓
-
-10. **Préparation de texte pour TTS** ✓
-    - Module dédié : `src/tts/text_prep.py`
-    - Restauration des élisions françaises (`j ai` → `j'ai`, `l immigration` → `l'immigration`)
-    - Correction orthographique (pyspellchecker) avec protection des particules françaises
-    - Dictionnaire de corrections spécifiques au corpus (tourmef → tourner, imigration → immigration, etc.)
-    - Nettoyage : emojis, URLs, emails, ponctuation orpheline
-    - Distance d'édition ≤ 2 pour éviter les corrections sauvages
-
-11. **Détection du genre — mode garde-fou** ✓
-    - Analyse regex du contenu textuel (« mon mari » → locutrice, « ma femme » → locuteur)
-    - N'essaye pas de deviner le genre : exclut juste les incohérences flagrantes
-    - Si aucun indice → toutes les voix éligibles
-
-12. **Prosodie subtile (v3)** ✓
-    - Réécriture complète du moteur TTS pour fiabilité
-    - Texte complet envoyé en un seul appel (plus de découpage par phrases → plus de troncature)
-    - Plages réduites : pitch ±10Hz, speed ±15%, volume ±15% → voix adultes naturelles
-    - 4 voix adultes (Vivienne, Denise, Remy, Henri) — Eloise retirée (trop jeune)
-    - Retry 3 tentatives avec fallback sans prosodie
-
-13. **Demo interactive v3** ✓
-    - 18 fichiers audio régénérés avec texte corrigé, voix adultes, prosodie subtile
-    - Player HTML avec badges de genre (♀ Locutrice / ♂ Locuteur)
-    - Textes complets (plus de troncature)
-
-### Fichiers produits / modifiés
-
-```
-src/analysis/
-└── emotion_v2.py              — module émotions (lexique, scoring, avatar params)
-
-src/tts/
-├── engine.py                  — moteur TTS (voix, SSML, génération audio)
-└── text_prep.py               — NOUVEAU : préparation texte (correction, élisions, genre)
-
-scripts/
-├── build_emotion_notebook.py  — génère le notebook 02_emotion.ipynb
-└── build_player.py            — génère le player HTML interactif
-
-notebooks/
-├── 01_corpus.ipynb            — inchangé
-└── 02_emotion.ipynb           — RÉÉCRIT : pipeline v2 complet
-
-data/audio/
-├── demo/                      — 18 fichiers MP3 de démo + player HTML
-│   ├── demo_*.mp3             — audio par dimension (×2-3 messages chacune)
-│   ├── player.html            — Player interactif v2 (audio embarqué, badges genre)
-│   ├── generation_log.json    — log de génération
-│   └── messages.json          — messages avec params et genre détecté
-└── test/                      — fichiers de test prosodie
-```
-
-### Prochaines étapes
-
-- [x] Exécuter le notebook 02_emotion.ipynb pour régénérer les données
-- [ ] Créer le notebook 03_tts.ipynb pour la génération audio batch sur tout le corpus
-- [ ] Prototyper le viewer de messages interactif (notebook 03 ou app web)
-- [ ] Concevoir le système d'avatar (Unity/Blender/Web)
-- [ ] Explorer la détection de présence visiteur (OpenCV/MediaPipe)
-
-### Perspectives d'amélioration
-
-- **Bark (Suno AI)** : moteur TTS très expressif et naturel, capable de générer des voix avec émotions marquées. Nécessite un GPU (5+ GB VRAM). À envisager quand des GPU seront disponibles pour remplacer Edge TTS et obtenir une qualité vocale supérieure sur les 8 700+ messages.
+**Bilan v1** : les trois composants (modèle anglais, lexique trop court, bug normalisation) se combinaient pour produire des paramètres avatar uniformes et incorrects. Il fallait tout reprendre.
 
 ---
 
-## Template pour les prochains jours
+## 19 octobre 2026 — Correction du pipeline émotionnel
 
-<!--
-## [DATE]
+### Décisions prises
 
-### Ce qui a été fait
-- ...
+Après réflexion, j'ai décidé de ne pas chercher un autre modèle pré-entraîné multilingue pour les émotions. Les raisons :
 
-### Problèmes rencontrés
-- ...
+1. Les modèles d'émotions multilingues (comme XLM-RoBERTa pour les émotions) ne sont pas calibrés pour ce type de corpus. Les datasets d'entraînement (tweets, reviews) ont un registre très différent de témoignages de solidarité.
+2. Mes 8 dimensions (Solidarité, Empathie, Chaleur, Espoir...) sont spécifiques à ce projet — aucun modèle pré-existant ne les couvre.
+3. Un lexique contextuel bien construit, adapté au vocabulaire réel du corpus, est plus fiable qu'un modèle générique.
 
-### Prochaines étapes
-- [ ] ...
--->
+J'ai donc supprimé le modèle anglais et concentré mes efforts sur l'enrichissement du lexique français.
+
+### Ce qui a changé
+
+- **Modèle de polarité** (positif/négatif/neutre) : également retiré après vérification. Sur des exemples comme « Je veux venir en aide aux Syriens », il classifiait en « négatif ». Ce type de faux négatif est dangereux pour le projet car il biaiserait les expressions des avatars.
+- **Bug normalisation** corrigé : le cumul part désormais de zéro, les valeurs par défaut ne sont utilisées que si aucune dimension n'est détectée, et un clamping strict garantit les plages valides.
+
+→ Notebook : [`notebooks/02_emotion.ipynb`](notebooks/02_emotion.ipynb)
+
+---
+
+## 22 novembre 2026 — Émotions v2, TTS, et premiers avatars
+
+### Lexique contextuel v2
+
+Le lexique a été considérablement enrichi avec deux techniques :
+
+1. **Matching par racines** : au lieu de chercher le mot exact « accueillir », on cherche la racine `accueil` qui matche aussi accueilli, accueillant, accueillons, etc. Ça triple la couverture.
+2. **Phrases multi-mots** : « venir en aide », « ouvrir les portes », « tendre la main » — ces expressions composées sont très fréquentes dans le corpus et portent une forte charge émotionnelle.
+
+Résultat : la couverture passe de ~52% à **71.1%** des messages avec au moins une dimension détectée. Les paramètres avatar varient enfin d'un message à l'autre (`voice_speed` : 0.75–1.20, dans la plage valide [0.5, 1.5]).
+
+J'ai aussi utilisé XLM-RoBERTa-large-XNLI en validation zero-shot sur un échantillon de 50 messages pour confirmer la cohérence. Le modèle est trop lent pour le corpus complet (~4s/message), mais il confirme que le lexique contextuel détecte les bonnes dimensions.
+
+→ Module : [`src/analysis/emotion_v2.py`](src/analysis/emotion_v2.py)
+
+### Synthèse vocale (TTS) — trois itérations
+
+La voix est un élément crucial : c'est ce qui fait « parler » les témoignages. J'ai utilisé Edge TTS (Microsoft) qui offre des voix françaises naturelles avec contrôle SSML de la prosodie.
+
+**TTS v1 — voix enfantines.** Première tentative avec un pitch ±50Hz. Résultat : les voix sonnent comme des enfants ou des robots. Le pitch humain adulte varie de quelques Hz, pas de 50. J'ai aussi constaté des troncatures audio quand le texte était découpé phrase par phrase.
+
+**TTS v2 — préparation du texte.** J'ai créé un module de nettoyage (`src/tts/text_prep.py`) pour corriger les élisions manquantes dans les messages originaux (`j ai` → `j'ai`, `l immigration` → `l'immigration`), la correction orthographique (pyspellchecker), et la détection de genre du locuteur (en mode garde-fou : « mon mari » → locutrice probable, mais jamais de certitude).
+
+**TTS v3 — version finale.** Prosodie subtile (pitch ±10Hz, speed ±15%, volume ±15%), texte envoyé en un seul appel API (plus de troncature), 4 voix adultes françaises :
+- **Vivienne** — chaleureuse, pour les dimensions empathie/chaleur
+- **Denise** — douce et réflexive, pour la tristesse
+- **Remy** — engagé et déterminé, pour solidarité/détermination
+- **Henri** — assertif, pour urgence/indignation
+
+→ Modules : [`src/tts/engine.py`](src/tts/engine.py), [`src/tts/text_prep.py`](src/tts/text_prep.py)  
+→ Démo : [`data/audio/demo/player.html`](data/audio/demo/player.html) — 18 messages audio avec lecteur interactif
+
+### Mur de visages — SVG puis Three.js
+
+**MVP SVG** : premier prototype avec 8 visages en SVG animé. Simple, léger (~100 KB), mais limité en expressivité. Les visages sont des cercles avec des formes géométriques basiques. Ça sert de preuve de concept pour l'interaction (clic → lecture audio + animation).
+
+→ Démo : [`data/audio/demo/wall.html`](data/audio/demo/wall.html)
+
+**Three.js v1-v3 (procédural)** : migration vers le 3D. Construction de visages à partir de primitives Three.js (sphères, tubes, boîtes). Fond noir immersif, halos colorés par émotion, interaction au clic. Plusieurs itérations pour corriger la géométrie (les traits du visage étaient « à l'intérieur » de la tête à cause d'un mauvais z-scaling).
+
+**Three.js v4 (modèle GLB)** : les visages procéduraux ne pouvaient pas être réalistes. J'ai migré vers un modèle 3D pré-existant (FaceCap, modèle d'exemple Three.js) qui possède 52 morph targets ARKit (blend shapes). Le modèle est décompressé et encodé en base64 directement dans le HTML pour fonctionner sans serveur.
+
+Ajouts v4 :
+- **Lip sync** : la bouche bouge en synchronisation avec l'audio grâce à Web Audio API (`AnalyserNode` capte l'amplitude vocale → `jawOpen` morph target)
+- **Yeux suiveurs** : les iris/pupilles suivent le curseur de la souris via les morph targets directionnels (`eyeLookIn/Out/Up/Down`)
+- **Comportement collectif** : quand un visage parle, les 7 autres tournent doucement la tête vers lui (position d'écoute)
+- **Expressions émotionnelles** : chaque visage a une expression de repos unique, mappée depuis ses paramètres avatar (smile/frown pour la bouche, brow up/down pour les sourcils, squint/wide pour les yeux)
+
+→ Démo : [`data/audio/demo/wall_3d.html`](data/audio/demo/wall_3d.html)  
+→ Script : [`scripts/build_wall_3d.py`](scripts/build_wall_3d.py)
+
+### Audit de sécurité
+
+Avant de publier les démos HTML, j'ai fait un audit rapide :
+- **XSS corrigé** dans `build_player.py` : le texte des témoignages était injecté sans échappement dans le HTML. Ajout de `html.escape()`.
+- **Code mort supprimé** : patterns regex inutilisés dans `text_prep.py`, variable `Eloise` retirée de la liste des voix.
+
+---
+
+## Réflexions et choix techniques
+
+### Pourquoi Edge TTS et pas Bark ?
+
+Bark (Suno AI) produit des voix beaucoup plus expressives et naturelles, mais nécessite un GPU avec 8+ GB de VRAM. Sur la workstation actuelle (CPU only), la génération serait impraticable (~30s par message × 8 707 = ~72h). Edge TTS est gratuit, rapide (~1s/message), et les voix sont correctes pour un prototype. Bark reste dans la roadmap pour l'installation finale au musée.
+
+### Pourquoi un lexique et pas du deep learning ?
+
+Un modèle supervisé nécessiterait un dataset annoté avec mes 8 dimensions. Annoter manuellement ne serait-ce que 1 000 messages prendrait des dizaines d'heures et ne garantirait pas un meilleur résultat. Le lexique contextuel a l'avantage d'être interprétable (je sais exactement pourquoi un message est classé « solidarité »), modifiable, et rapide. En validation sur l'échantillon zero-shot, le lexique et XLM-RoBERTa concordent dans la majorité des cas.
+
+### Pourquoi Three.js et pas Unity ?
+
+Unity offre un rendu plus réaliste (HDRP, subsurface scattering pour la peau) mais nécessite un build standalone. Three.js tourne directement dans un navigateur, ce qui permet de tester et partager les démos facilement. Pour l'installation finale (écran 4m), Unity sera probablement nécessaire, mais pour la phase de prototypage, Three.js est plus agile.
+
+---
+
+## État au 4 décembre 2026
+
+### Ce qui fonctionne
+
+| Brique | État | Démo |
+|--------|------|------|
+| Corpus nettoyé (8 707 messages) | ✅ Fait | [`notebooks/01_corpus.ipynb`](notebooks/01_corpus.ipynb) |
+| Analyse émotionnelle v2 (71.1% couverture) | ✅ Fait | [`notebooks/02_emotion.ipynb`](notebooks/02_emotion.ipynb) |
+| TTS 4 voix françaises + prosodie (v3) | ✅ Fait | [`data/audio/demo/player.html`](data/audio/demo/player.html) |
+| Mur 2D SVG animé (MVP) | ✅ Fait | [`data/audio/demo/wall.html`](data/audio/demo/wall.html) |
+| Mur 3D Three.js + lip sync + yeux suiveurs | ✅ Fait | [`data/audio/demo/wall_3d.html`](data/audio/demo/wall_3d.html) |
+| Audit sécurité (XSS corrigé) | ✅ Fait | — |
+
+### Ce qui reste à faire
+
+- [ ] **Tracking vidéo** : détection de présence du visiteur (OpenCV/MediaPipe) — POC à préparer
+- [ ] **Génération batch** : notebook pour générer l'audio des 8 707 messages (~3h avec Edge TTS)
+- [ ] **Mur étendu** : passer de 8 à N visages dynamiques
+- [ ] **Tests unitaires** (pytest) pour `emotion_v2`, `text_prep`, `engine`
+- [ ] **Lip sync avancé** : bibliothèque `wawa-lipsync` pour 15 visèmes distincts au lieu de l'amplitude seule
+- [ ] **Modèles variés** : créer 8 visages distincts (MakeHuman/MPFB dans Blender) au lieu du même modèle cloné
+
+### Stack technique
+
+| Composant | Technologie | Choix justifié |
+|-----------|-------------|----------------|
+| Analyse NLP | Lexique contextuel FR v2 + validation XLM-RoBERTa | Interprétable, adapté au corpus, pas besoin d'annotations |
+| TTS | Edge TTS (Microsoft) + SSML | Gratuit, rapide, 4 voix françaises naturelles |
+| 3D | Three.js r128 + GLTFLoader | Navigateur, pas de build, démo partageable |
+| Modèle 3D | FaceCap (52 morph targets ARKit) | Gratuit, léger (1.8 MB), standard industriel |
+| Lip sync | Web Audio API (AnalyserNode) | Zero dépendance, temps réel |
+| Data | pandas, numpy, Jupyter | Standard data science |
+
+---
+
+*Journal tenu par Maxence Guinziemba-Prokop — Télécom Paris, projet recherche-création 2026-2027*
