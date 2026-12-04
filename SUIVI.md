@@ -143,15 +143,19 @@ J'ai utilisé Claude comme assistant de programmation pour :
 | Préparation texte | ✅ | Élisions, orthographe, genre | [`text_prep.py`](src/tts/text_prep.py) |
 | Player audio | ✅ | 18 démos avec lecteur HTML | [`player.html`](data/audio/demo/player.html) |
 | Mur SVG (MVP) | ✅ | 8 visages 2D interactifs | [`wall.html`](data/audio/demo/wall.html) |
-| Mur 3D Three.js | ✅ | GLB réaliste, lip sync, yeux suiveurs | [`wall_3d.html`](data/audio/demo/wall_3d.html) |
+| Mur 3D Three.js | ✅ | GLB réaliste, lip sync spectral, yeux shader, cheveux | [`wall_3d.html`](data/audio/demo/wall_3d.html) |
+| Yeux réalistes | ✅ | ShaderMaterial iris/pupille/reflet cornéen | |
+| Lip sync spectral | ✅ | FFT 5 bandes, détection phonétique (plosives, voyelles, fricatives) | |
+| Avatars diversifiés | ✅ | 8 peaux, 16 coiffures, genre M/F par voix | |
+| Face tracking POC | ✅ | MediaPipe webcam, yeux suivent visiteur | [`tracking_poc.html`](data/audio/demo/tracking_poc.html) |
 | Sécurité | ✅ | XSS corrigé, code mort nettoyé | |
 
 ### Prochaines étapes
 
-- [ ] **POC tracking vidéo** : détection de présence visiteur (OpenCV / MediaPipe)
+- [ ] **Positionnement cheveux** : ajustement fin des 16 coiffures sur le crâne
 - [ ] **Génération batch** : audio pour les 8 707 messages (~3h Edge TTS)
-- [ ] **Visages variés** : 8 modèles distincts (MakeHuman/MPFB dans Blender)
-- [ ] **Lip sync avancé** : `wawa-lipsync` pour 15 visèmes au lieu de l'amplitude seule
+- [ ] **Modèles GLB variés** : 8 visages distincts (Ready Player Me / MakeHuman)
+- [ ] **Lip sync spectral dans tracking POC** : même système que wall_3d
 - [ ] **Mur étendu** : grille dynamique N visages
 - [ ] **Tests** : pytest pour les modules core
 
