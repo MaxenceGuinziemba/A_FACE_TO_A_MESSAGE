@@ -20,14 +20,22 @@ MODEL_PATH = Path('data/models/facecap.glb')
 OUT_PATH = DEMO_DIR / 'wall_3d.html'
 
 DIM_META = {
-    'solidarite':    {'label': 'Solidarité',    'color': '#2ecc71'},
-    'empathie':      {'label': 'Empathie',      'color': '#3498db'},
-    'urgence':       {'label': 'Urgence',       'color': '#e74c3c'},
-    'chaleur':       {'label': 'Chaleur',       'color': '#f39c12'},
-    'tristesse':     {'label': 'Tristesse',     'color': '#9b59b6'},
-    'espoir':        {'label': 'Espoir',        'color': '#1abc9c'},
-    'determination': {'label': 'Détermination', 'color': '#e67e22'},
-    'indignation':   {'label': 'Indignation',   'color': '#c0392b'},
+    'solidarite':    {'label': 'Solidarité',    'color': '#2ecc71',
+                      'skin': '#c68642', 'eyeColor': '#3b2f1e', 'roughness': 0.55, 'scale': 1.02},
+    'empathie':      {'label': 'Empathie',      'color': '#3498db',
+                      'skin': '#f5d6ba', 'eyeColor': '#4a7c59', 'roughness': 0.50, 'scale': 0.97},
+    'urgence':       {'label': 'Urgence',       'color': '#e74c3c',
+                      'skin': '#8d5524', 'eyeColor': '#2c1810', 'roughness': 0.60, 'scale': 1.04},
+    'chaleur':       {'label': 'Chaleur',       'color': '#f39c12',
+                      'skin': '#e0ac69', 'eyeColor': '#5b4c3a', 'roughness': 0.52, 'scale': 0.98},
+    'tristesse':     {'label': 'Tristesse',     'color': '#9b59b6',
+                      'skin': '#f1c27d', 'eyeColor': '#2a4d6e', 'roughness': 0.48, 'scale': 1.00},
+    'espoir':        {'label': 'Espoir',        'color': '#1abc9c',
+                      'skin': '#d4a76a', 'eyeColor': '#6b8e5a', 'roughness': 0.54, 'scale': 1.03},
+    'determination': {'label': 'Détermination', 'color': '#e67e22',
+                      'skin': '#a0724a', 'eyeColor': '#3c2415', 'roughness': 0.58, 'scale': 0.96},
+    'indignation':   {'label': 'Indignation',   'color': '#c0392b',
+                      'skin': '#c8956c', 'eyeColor': '#4a3728', 'roughness': 0.56, 'scale': 1.01},
 }
 
 DIM_ORDER = ['solidarite', 'empathie', 'urgence', 'chaleur',
@@ -40,6 +48,12 @@ with open(DEMO_DIR / 'generation_log.json') as f:
 
 log_map = {r['id']: r for r in gen_log if r['status'] == 'ok'}
 
+LIPSYNC_PATH = DEMO_DIR / 'lipsync_data.json'
+lipsync_data = {}
+if LIPSYNC_PATH.exists():
+    with open(LIPSYNC_PATH) as f:
+        lipsync_data = json.load(f)
+
 faces_data = []
 audio_elements = []
 
@@ -50,13 +64,19 @@ for dim in DIM_ORDER:
             params = compute_avatar_params_v2(scores)
 
             audio_path = log_map[m['id']]['output_path']
+            audio_stem = Path(audio_path).stem
             with open(audio_path, 'rb') as af:
                 audio_b64 = base64.b64encode(af.read()).decode('utf-8')
 
+            meta = DIM_META[dim]
             faces_data.append({
                 'dim': dim,
-                'label': DIM_META[dim]['label'],
-                'color': DIM_META[dim]['color'],
+                'label': meta['label'],
+                'color': meta['color'],
+                'skin': meta['skin'],
+                'eyeColor': meta['eyeColor'],
+                'roughness': meta['roughness'],
+                'scaleVar': meta['scale'],
                 'face': {
                     'eyebrows': round(params.get('face_eyebrows', 0.0), 3),
                     'mouth':    round(params.get('face_mouth', 0.0), 3),
@@ -65,6 +85,7 @@ for dim in DIM_ORDER:
                 },
                 'text': html_mod.escape(m['text']),
                 'voice': log_map[m['id']]['voice_name'],
+                'audioStem': audio_stem,
             })
             audio_elements.append(
                 f'<audio id="audio-{dim}" preload="auto">'
@@ -74,6 +95,7 @@ for dim in DIM_ORDER:
             break
 
 faces_json = json.dumps(faces_data, ensure_ascii=False)
+lipsync_json = json.dumps(lipsync_data, ensure_ascii=False)
 audio_html = '\n'.join(audio_elements)
 
 with open(MODEL_PATH, 'rb') as mf:
@@ -227,6 +249,89 @@ canvas {{ display: block; }}
 
 const FACES = {faces_json};
 const MODEL_B64 = "{model_b64}";
+const LIPSYNC = {lipsync_json};
+
+// ─── Spectral lip sync: frequency bands → morph targets ───
+const MOUTH_TARGETS = ['jawOpen','mouthOpen','mouthClose','mouthFunnel','mouthPucker',
+  'mouthStretch_L','mouthStretch_R','mouthPress_L','mouthPress_R',
+  'mouthShrugUpper','mouthShrugLower','mouthRollLower','mouthSmile_L','mouthSmile_R'];
+
+// Smoothed spectral band values (persist across frames)
+const spectralState = {{
+  energy: 0, low: 0, mid: 0, high: 0, sibilant: 0,
+  prevEnergy: 0, energyDelta: 0,
+  jawOpen: 0, mouthOpen: 0, mouthClose: 0, funnel: 0, pucker: 0, stretch: 0,
+  press: 0, shrugUp: 0, rollLow: 0,
+}};
+
+function analyzeSpectrum() {{
+  if (!analyser) return spectralState;
+  analyser.getByteFrequencyData(freqData);
+
+  const nyquist = audioCtx.sampleRate / 2;
+  const binHz = nyquist / freqData.length;
+
+  // Extract energy in frequency bands
+  function bandEnergy(loHz, hiHz) {{
+    const loBin = Math.max(1, Math.floor(loHz / binHz));
+    const hiBin = Math.min(freqData.length - 1, Math.ceil(hiHz / binHz));
+    let sum = 0;
+    for (let i = loBin; i <= hiBin; i++) sum += freqData[i];
+    return sum / ((hiBin - loBin + 1) * 255);
+  }}
+
+  // Raw band energies
+  const rawEnergy = bandEnergy(80, 5000);
+  const rawLow = bandEnergy(200, 800);     // F1: jaw opening, vowel height
+  const rawMid = bandEnergy(800, 2500);     // F2: front/back, lip rounding
+  const rawHigh = bandEnergy(2500, 5000);   // consonant energy, sibilants
+  const rawSibilant = bandEnergy(4000, 8000); // S, SH, F sounds
+
+  // Smooth with different time constants per band
+  const s = spectralState;
+  s.energy = lerp(s.energy, Math.min(1, rawEnergy * 2.5), 0.3);
+  s.low = lerp(s.low, Math.min(1, rawLow * 2.8), 0.25);
+  s.mid = lerp(s.mid, Math.min(1, rawMid * 3.0), 0.28);
+  s.high = lerp(s.high, Math.min(1, rawHigh * 3.5), 0.22);
+  s.sibilant = lerp(s.sibilant, Math.min(1, rawSibilant * 4.0), 0.2);
+
+  // Detect energy transients (plosives B/P/M cause sudden dips then bursts)
+  s.energyDelta = s.energy - s.prevEnergy;
+  s.prevEnergy = s.energy;
+
+  // Phonetic ratios determine mouth SHAPE, not just open/close
+  const midRatio = s.mid / (s.low + 0.001);   // high = front vowel, low = back vowel
+  const highRatio = s.high / (s.energy + 0.001); // high = consonant-heavy
+  const lowDominant = s.low / (s.energy + 0.001); // high = open vowel
+
+  // Plosive detection: energy drops sharply then rebounds (M, B, P, T, D)
+  const isPlosive = s.energyDelta < -0.08 || (s.energy > 0.1 && s.energy < 0.25 && highRatio > 0.5);
+
+  // Jaw + mouth opening: only for vowels (low-frequency dominant)
+  // Consonants and plosives should NOT open the jaw
+  const vowelness = Math.max(0, lowDominant - 0.3) * 2;
+  s.jawOpen = lerp(s.jawOpen, isPlosive ? 0 : s.low * 0.3 * vowelness, 0.35);
+  s.mouthOpen = lerp(s.mouthOpen, isPlosive ? 0 : s.low * 0.22 * vowelness, 0.3);
+
+  // Mouth CLOSE: plosives (B/P/M) and low-energy consonants
+  s.mouthClose = lerp(s.mouthClose, isPlosive ? 0.5 : (s.energy > 0.05 && highRatio > 0.6 ? 0.25 : 0), 0.3);
+
+  // Lip rounding (OU, O, U): low F2/F1 ratio = back vowel → funnel + pucker
+  const isRounded = midRatio < 0.9 && s.energy > 0.15;
+  s.funnel = lerp(s.funnel, isRounded ? (1 - midRatio) * s.energy * 0.7 : 0, 0.25);
+  s.pucker = lerp(s.pucker, isRounded ? (1 - midRatio) * s.energy * 0.5 : 0, 0.22);
+
+  // Lip stretch (I, É, E): high F2/F1 ratio = front vowel → stretch wide
+  const isStretched = midRatio > 1.2 && s.energy > 0.15;
+  s.stretch = lerp(s.stretch, isStretched ? (midRatio - 1) * s.energy * 0.5 : 0, 0.25);
+
+  // Fricatives/sibilants (S, CH, F, V): barely open, lip tension
+  s.press = lerp(s.press, s.sibilant * 0.5, 0.2);
+  s.shrugUp = lerp(s.shrugUp, s.high * 0.35, 0.22);
+  s.rollLow = lerp(s.rollLow, s.sibilant * 0.3, 0.2);
+
+  return s;
+}}
 
 // ─── Scene ───
 const scene = new THREE.Scene();
@@ -279,8 +384,8 @@ function initAudio() {{
   if (audioCtx) return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   analyser = audioCtx.createAnalyser();
-  analyser.fftSize = 256;
-  analyser.smoothingTimeConstant = 0.6;
+  analyser.fftSize = 1024;
+  analyser.smoothingTimeConstant = 0.3;
   freqData = new Uint8Array(analyser.frequencyBinCount);
   analyser.connect(audioCtx.destination);
 }}
@@ -298,12 +403,7 @@ function connectAudio(audioEl) {{
 }}
 
 function getAmplitude() {{
-  if (!analyser) return 0;
-  analyser.getByteFrequencyData(freqData);
-  let sum = 0;
-  const lo = 2, hi = 24;
-  for (let i = lo; i < hi; i++) sum += freqData[i];
-  return Math.min(1.0, (sum / ((hi - lo) * 255)) * 3.0);
+  return spectralState.energy;
 }}
 
 // ─── Apply emotion to morph targets ───
@@ -339,6 +439,74 @@ function applyEmotion(mesh, fp, restingInfluences) {{
   }}
 
   for (let i = 0; i < r.length; i++) restingInfluences[i] = r[i];
+}}
+
+// ─── Eye shader material (iris+pupil rendered via position-based shader) ───
+function makeEyeMaterial(irisColorHex) {{
+  const irisCol = new THREE.Color(irisColorHex);
+  return new THREE.ShaderMaterial({{
+    uniforms: {{
+      irisColor: {{ value: irisCol }},
+      scleraColor: {{ value: new THREE.Color(0xf5f0eb) }},
+      pupilColor: {{ value: new THREE.Color(0x050505) }},
+    }},
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vPosition;
+      void main() {{
+        vNormal = normalize(normalMatrix * normal);
+        vPosition = (modelViewMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * vec4(vPosition, 1.0);
+      }}
+    `,
+    fragmentShader: `
+      uniform vec3 irisColor;
+      uniform vec3 scleraColor;
+      uniform vec3 pupilColor;
+      varying vec3 vNormal;
+      varying vec3 vPosition;
+      void main() {{
+        // How much the normal faces the camera (0=edge, 1=dead center)
+        float facing = max(0.0, vNormal.z);
+        // Angle from center of the eye (front-facing direction)
+        float angle = acos(clamp(facing, 0.0, 1.0));
+
+        vec3 col = scleraColor;
+
+        // Iris: within ~25 degrees of center
+        float irisOuter = 0.42;
+        float irisInner = 0.15;
+
+        if (angle < irisOuter) {{
+          float t = smoothstep(irisOuter, irisOuter - 0.05, angle);
+          // Iris with darker rim
+          float rimDark = smoothstep(irisOuter - 0.05, irisOuter, angle) * 0.4;
+          vec3 iris = irisColor * (1.0 - rimDark);
+          col = mix(col, iris, t);
+
+          // Pupil: within ~8 degrees of center
+          if (angle < irisInner) {{
+            float pt = smoothstep(irisInner, irisInner - 0.03, angle);
+            col = mix(col, pupilColor, pt);
+          }}
+        }}
+
+        // Corneal highlight (offset toward upper-left)
+        vec3 hlDir = normalize(vec3(-0.15, 0.2, 1.0));
+        float hlAngle = acos(clamp(dot(vNormal, hlDir), 0.0, 1.0));
+        if (hlAngle < 0.1) {{
+          float hl = smoothstep(0.1, 0.0, hlAngle) * 0.6;
+          col = mix(col, vec3(1.0), hl);
+        }}
+
+        // Slight ambient lighting
+        float light = 0.6 + 0.4 * facing;
+        col *= light;
+
+        gl_FragColor = vec4(col, 1.0);
+      }}
+    `,
+  }});
 }}
 
 // ─── Decode base64 GLB model ───
@@ -377,16 +545,38 @@ loader.parse(modelBuffer, '', (gltf) => {{
     const color = new THREE.Color(data.color);
 
     const clone = templateScene.clone(true);
-    clone.scale.setScalar(1.4);
+    const baseScale = 1.4 * (data.scaleVar || 1.0);
+    clone.scale.setScalar(baseScale);
     clone.rotation.x = 0.05;
+
+    const skinColor = new THREE.Color(data.skin || '#d4a76a');
+    const eyeColorVal = new THREE.Color(data.eyeColor || '#3b2f1e');
+    const roughness = data.roughness || 0.55;
 
     const meshInfo = {{ head: null, teeth: null, eyes: [], restingInfluences: null }};
 
     clone.traverse((child) => {{
       if (child.isMesh) {{
         child.material = child.material.clone();
-        child.material.emissive = color.clone();
-        child.material.emissiveIntensity = 0.03;
+
+        const name = (child.name || '').toLowerCase();
+        const parentName = (child.parent && child.parent.name || '').toLowerCase();
+        const isEye = name.includes('eye') || parentName === 'eyeleft' || parentName === 'eyeright';
+        const isTeeth = name.includes('teeth') || name.includes('tooth');
+
+        if (isEye) {{
+          child.material = makeEyeMaterial(data.eyeColor || '#3b2f1e');
+        }} else if (isTeeth) {{
+          child.material.emissive = color.clone();
+          child.material.emissiveIntensity = 0.01;
+          meshInfo.teeth = child;
+        }} else {{
+          child.material.color = skinColor.clone();
+          child.material.roughness = roughness;
+          child.material.metalness = 0.02;
+          child.material.emissive = color.clone();
+          child.material.emissiveIntensity = 0.03;
+        }}
 
         if (child.morphTargetDictionary) {{
           meshInfo.head = child;
@@ -395,11 +585,6 @@ loader.parse(modelBuffer, '', (gltf) => {{
           for (let i = 0; i < meshInfo.restingInfluences.length; i++) {{
             child.morphTargetInfluences[i] = meshInfo.restingInfluences[i];
           }}
-        }}
-
-        const name = (child.name || '').toLowerCase();
-        if (name.includes('teeth') || name.includes('tooth')) {{
-          meshInfo.teeth = child;
         }}
       }}
 
@@ -518,7 +703,9 @@ loader.parse(modelBuffer, '', (gltf) => {{
       faceGroups[activeIndex].getWorldPosition(speakerPos);
     }}
 
-    const amplitude = activeIndex >= 0 ? getAmplitude() : 0;
+    // Update spectral analysis once per frame
+    if (activeIndex >= 0) analyzeSpectrum();
+    const amplitude = spectralState.energy;
 
     faceGroups.forEach((group, i) => {{
       const isActive = i === activeIndex;
@@ -539,17 +726,47 @@ loader.parse(modelBuffer, '', (gltf) => {{
         const inf = info.head.morphTargetInfluences;
         const rest = info.restingInfluences;
 
-        // Reset to resting pose
+        // Reset to resting pose (skip mouth targets when speaking)
+        const mouthTargets = isActive ? new Set(MOUTH_TARGETS.map(n => d[n]).filter(v => v !== undefined)) : null;
         for (let j = 0; j < inf.length; j++) {{
+          if (mouthTargets && mouthTargets.has(j)) continue;
           inf[j] = lerp(inf[j], rest[j], 0.08);
         }}
 
-        // ── Blinking (~4s cycle) ──
-        const blinkPhase = ((t + i * 1.3) % 4.0) / 4.0;
-        if (blinkPhase > 0.94) {{
-          const blinkAmt = Math.sin((blinkPhase - 0.94) / 0.06 * Math.PI);
-          if (d['eyeBlink_L'] !== undefined) inf[d['eyeBlink_L']] = blinkAmt;
-          if (d['eyeBlink_R'] !== undefined) inf[d['eyeBlink_R']] = blinkAmt;
+        // ── Blinking (irregular, natural) ──
+        if (!info._nextBlink) info._nextBlink = t + 2 + Math.random() * 3;
+        if (!info._blinkStart) info._blinkStart = 0;
+        if (t >= info._nextBlink && info._blinkStart === 0) {{
+          info._blinkStart = t;
+          info._nextBlink = t + 2.5 + Math.random() * 4.5;
+          if (Math.random() < 0.15) info._doubleBlink = true;
+        }}
+        if (info._blinkStart > 0) {{
+          const blinkT = t - info._blinkStart;
+          const blinkDur = 0.15;
+          if (blinkT < blinkDur) {{
+            const blinkAmt = Math.sin(blinkT / blinkDur * Math.PI);
+            if (d['eyeBlink_L'] !== undefined) inf[d['eyeBlink_L']] = blinkAmt;
+            if (d['eyeBlink_R'] !== undefined) inf[d['eyeBlink_R']] = blinkAmt;
+          }} else if (info._doubleBlink && blinkT < blinkDur * 2.5) {{
+            const b2 = blinkT - blinkDur * 1.5;
+            if (b2 > 0 && b2 < blinkDur) {{
+              const blinkAmt = Math.sin(b2 / blinkDur * Math.PI) * 0.8;
+              if (d['eyeBlink_L'] !== undefined) inf[d['eyeBlink_L']] = blinkAmt;
+              if (d['eyeBlink_R'] !== undefined) inf[d['eyeBlink_R']] = blinkAmt;
+            }}
+            if (b2 >= blinkDur) {{ info._blinkStart = 0; info._doubleBlink = false; }}
+          }} else {{
+            info._blinkStart = 0; info._doubleBlink = false;
+          }}
+        }}
+
+        // ── Saccades (micro eye jitters between fixation points) ──
+        if (!info._saccadeNext) info._saccadeNext = t + 0.3 + Math.random() * 0.8;
+        if (!info._saccadeOff) info._saccadeOff = {{ x: 0, y: 0 }};
+        if (t >= info._saccadeNext) {{
+          info._saccadeOff = {{ x: (Math.random() - 0.5) * 0.08, y: (Math.random() - 0.5) * 0.04 }};
+          info._saccadeNext = t + 0.2 + Math.random() * 1.2;
         }}
 
         // ── Eye gaze via morph targets ──
@@ -557,44 +774,94 @@ loader.parse(modelBuffer, '', (gltf) => {{
         if (!isActive && speakerPos) {{
           const dx = speakerPos.x - baseX;
           const dy = speakerPos.y - baseY;
-          gazeX = Math.max(-1, Math.min(1, dx * 0.15));
-          gazeY = Math.max(-1, Math.min(1, dy * 0.15));
+          gazeX = Math.max(-1, Math.min(1, dx * 0.25));
+          gazeY = Math.max(-1, Math.min(1, dy * 0.2));
         }} else {{
-          gazeX = Math.max(-1, Math.min(1, (mouseWorld.x - baseX) * 0.1));
-          gazeY = Math.max(-1, Math.min(1, (mouseWorld.y - baseY) * 0.1));
+          gazeX = Math.max(-1, Math.min(1, (mouseWorld.x - baseX) * 0.18));
+          gazeY = Math.max(-1, Math.min(1, (mouseWorld.y - baseY) * 0.14));
         }}
+        gazeX += info._saccadeOff.x;
+        gazeY += info._saccadeOff.y;
+        gazeX = Math.max(-1, Math.min(1, gazeX));
+        gazeY = Math.max(-1, Math.min(1, gazeY));
 
         if (gazeX > 0) {{
-          if (d['eyeLookOut_L'] !== undefined) inf[d['eyeLookOut_L']] = gazeX * 0.6;
-          if (d['eyeLookIn_R'] !== undefined) inf[d['eyeLookIn_R']] = gazeX * 0.6;
+          if (d['eyeLookOut_L'] !== undefined) inf[d['eyeLookOut_L']] = gazeX * 0.85;
+          if (d['eyeLookIn_R'] !== undefined) inf[d['eyeLookIn_R']] = gazeX * 0.85;
         }} else {{
-          if (d['eyeLookIn_L'] !== undefined) inf[d['eyeLookIn_L']] = -gazeX * 0.6;
-          if (d['eyeLookOut_R'] !== undefined) inf[d['eyeLookOut_R']] = -gazeX * 0.6;
+          if (d['eyeLookIn_L'] !== undefined) inf[d['eyeLookIn_L']] = -gazeX * 0.85;
+          if (d['eyeLookOut_R'] !== undefined) inf[d['eyeLookOut_R']] = -gazeX * 0.85;
         }}
         if (gazeY > 0) {{
-          if (d['eyeLookUp_L'] !== undefined) inf[d['eyeLookUp_L']] = gazeY * 0.5;
-          if (d['eyeLookUp_R'] !== undefined) inf[d['eyeLookUp_R']] = gazeY * 0.5;
+          if (d['eyeLookUp_L'] !== undefined) inf[d['eyeLookUp_L']] = gazeY * 0.7;
+          if (d['eyeLookUp_R'] !== undefined) inf[d['eyeLookUp_R']] = gazeY * 0.7;
         }} else {{
-          if (d['eyeLookDown_L'] !== undefined) inf[d['eyeLookDown_L']] = -gazeY * 0.5;
-          if (d['eyeLookDown_R'] !== undefined) inf[d['eyeLookDown_R']] = -gazeY * 0.5;
+          if (d['eyeLookDown_L'] !== undefined) inf[d['eyeLookDown_L']] = -gazeY * 0.7;
+          if (d['eyeLookDown_R'] !== undefined) inf[d['eyeLookDown_R']] = -gazeY * 0.7;
         }}
 
+        // ── Eye widening when tracking (subtle attention cue) ──
+        const gazeIntensity = Math.sqrt(gazeX * gazeX + gazeY * gazeY);
+        if (d['eyeWide_L'] !== undefined) inf[d['eyeWide_L']] = Math.max(inf[d['eyeWide_L']], gazeIntensity * 0.15);
+        if (d['eyeWide_R'] !== undefined) inf[d['eyeWide_R']] = Math.max(inf[d['eyeWide_R']], gazeIntensity * 0.15);
+
         if (isActive) {{
-          // ── Lip sync from audio amplitude ──
-          const a = amplitude;
-          if (d['jawOpen'] !== undefined) inf[d['jawOpen']] = a * 0.6;
-          if (d['mouthOpen'] !== undefined) inf[d['mouthOpen']] = a * 0.4;
-          if (d['mouthFunnel'] !== undefined) inf[d['mouthFunnel']] = a * 0.15 + Math.sin(t * 5) * 0.05;
-          if (d['mouthPucker'] !== undefined) inf[d['mouthPucker']] = Math.sin(t * 7) * a * 0.1;
-          if (d['mouthStretch_L'] !== undefined) inf[d['mouthStretch_L']] = a * 0.1;
-          if (d['mouthStretch_R'] !== undefined) inf[d['mouthStretch_R']] = a * 0.1;
+          // ── Spectral lip sync ──
+          const sp = spectralState;
+          let a = sp.energy;
+
+          // Jaw and mouth opening (driven by F1 / low frequencies)
+          if (d['jawOpen'] !== undefined) {{
+            let jaw = sp.jawOpen;
+            // Organic micro-tremor
+            if (jaw > 0.1) jaw += Math.sin(t * 19) * 0.02 + Math.sin(t * 7.3) * 0.012;
+            inf[d['jawOpen']] = lerp(inf[d['jawOpen']], jaw, 0.4);
+          }}
+          if (d['mouthOpen'] !== undefined) {{
+            inf[d['mouthOpen']] = lerp(inf[d['mouthOpen']], sp.mouthOpen, 0.38);
+          }}
+
+          // Lip rounding vs stretching (driven by F2 / mid frequencies)
+          if (d['mouthFunnel'] !== undefined) {{
+            inf[d['mouthFunnel']] = lerp(inf[d['mouthFunnel']], sp.funnel, 0.3);
+          }}
+          if (d['mouthPucker'] !== undefined) {{
+            inf[d['mouthPucker']] = lerp(inf[d['mouthPucker']], sp.pucker, 0.28);
+          }}
+          if (d['mouthStretch_L'] !== undefined) {{
+            inf[d['mouthStretch_L']] = lerp(inf[d['mouthStretch_L']], sp.stretch * (1 + Math.sin(t * 4.1) * 0.08), 0.3);
+          }}
+          if (d['mouthStretch_R'] !== undefined) {{
+            inf[d['mouthStretch_R']] = lerp(inf[d['mouthStretch_R']], sp.stretch, 0.3);
+          }}
+
+          // Consonant shapes (driven by high frequencies / sibilants)
+          if (d['mouthPress_L'] !== undefined) {{
+            inf[d['mouthPress_L']] = lerp(inf[d['mouthPress_L']], sp.press, 0.25);
+          }}
+          if (d['mouthPress_R'] !== undefined) {{
+            inf[d['mouthPress_R']] = lerp(inf[d['mouthPress_R']], sp.press, 0.25);
+          }}
+          if (d['mouthShrugUpper'] !== undefined) {{
+            inf[d['mouthShrugUpper']] = lerp(inf[d['mouthShrugUpper']], sp.shrugUp, 0.25);
+          }}
+          if (d['mouthRollLower'] !== undefined) {{
+            inf[d['mouthRollLower']] = lerp(inf[d['mouthRollLower']], sp.rollLow, 0.22);
+          }}
+
+          // Mouth close: plosives (B/P/M) and consonant-heavy moments
+          if (d['mouthClose'] !== undefined) {{
+            inf[d['mouthClose']] = lerp(inf[d['mouthClose']], sp.mouthClose, 0.25);
+          }}
 
           // Speaking micro-expressions
-          if (d['browInnerUp'] !== undefined) inf[d['browInnerUp']] = rest[d['browInnerUp']] + a * 0.15;
-          if (d['cheekSquint_L'] !== undefined) inf[d['cheekSquint_L']] = a * 0.1;
-          if (d['cheekSquint_R'] !== undefined) inf[d['cheekSquint_R']] = a * 0.1;
-          if (d['noseSneer_L'] !== undefined) inf[d['noseSneer_L']] = a * 0.05;
-          if (d['noseSneer_R'] !== undefined) inf[d['noseSneer_R']] = a * 0.05;
+          if (d['browInnerUp'] !== undefined) inf[d['browInnerUp']] = rest[d['browInnerUp']] + a * 0.2 + Math.sin(t * 2.3) * 0.03;
+          if (d['browOuterUp_L'] !== undefined) inf[d['browOuterUp_L']] = (rest[d['browOuterUp_L']] || 0) + a * 0.12 + Math.sin(t * 3.5) * 0.04;
+          if (d['browOuterUp_R'] !== undefined) inf[d['browOuterUp_R']] = (rest[d['browOuterUp_R']] || 0) + a * 0.12 + Math.sin(t * 3.5) * 0.04;
+          if (d['cheekSquint_L'] !== undefined) inf[d['cheekSquint_L']] = a * 0.18;
+          if (d['cheekSquint_R'] !== undefined) inf[d['cheekSquint_R']] = a * 0.18;
+          if (d['noseSneer_L'] !== undefined) inf[d['noseSneer_L']] = a * 0.06 + Math.sin(t * 5.7) * 0.02;
+          if (d['noseSneer_R'] !== undefined) inf[d['noseSneer_R']] = a * 0.06;
         }} else {{
           // Idle micro-expressions
           const micro = Math.sin(t * 0.4 + i * 2.1) * 0.03;
@@ -613,11 +880,11 @@ loader.parse(modelBuffer, '', (gltf) => {{
         }}
         info.eyes.forEach(eye => {{
           const local = eye.parent.worldToLocal(lookTarget.clone());
-          const maxAngle = 0.25;
+          const maxAngle = 0.4;
           const targetRotY = Math.max(-maxAngle, Math.min(maxAngle, Math.atan2(local.x, local.z)));
           const targetRotX = Math.max(-maxAngle, Math.min(maxAngle, -Math.atan2(local.y, local.z)));
-          eye.rotation.y = lerp(eye.rotation.y, targetRotY, 0.06);
-          eye.rotation.x = lerp(eye.rotation.x, targetRotX, 0.06);
+          eye.rotation.y = lerp(eye.rotation.y, targetRotY, 0.14);
+          eye.rotation.x = lerp(eye.rotation.x, targetRotX, 0.14);
         }});
       }}
 
@@ -633,8 +900,10 @@ loader.parse(modelBuffer, '', (gltf) => {{
         group.rotation.x = lerp(group.rotation.x, Math.atan2(-dy, 10) * 0.25, 0.025);
         faceLights[i].intensity = lerp(faceLights[i].intensity, 0.2, 0.03);
       }} else {{
-        group.rotation.y = lerp(group.rotation.y, Math.sin(t * 0.3 + i * 0.8) * 0.04, 0.03);
-        group.rotation.x = lerp(group.rotation.x, Math.sin(t * 0.4 + i * 1.2) * 0.02, 0.03);
+        const idleGazeY = Math.atan2(mouseWorld.x - baseX, 12) * 0.3 + Math.sin(t * 0.3 + i * 0.8) * 0.03;
+        const idleGazeX = Math.atan2(-(mouseWorld.y - baseY), 12) * 0.15 + Math.sin(t * 0.4 + i * 1.2) * 0.02;
+        group.rotation.y = lerp(group.rotation.y, idleGazeY, 0.035);
+        group.rotation.x = lerp(group.rotation.x, idleGazeX, 0.035);
         faceLights[i].intensity = lerp(faceLights[i].intensity, 0.5, 0.03);
       }}
     }});
