@@ -1,0 +1,38 @@
+{
+  "sentiment_analysis": "Not produced: previous generic Twitter model was unreliable on this corpus.",
+  "emotion_method": "Heuristic French context lexicon; requires human validation.",
+  "dominant_dimensions": {
+    "non_determinee": 4111,
+    "chaleur": 1971,
+    "solidarite": 1167,
+    "empathie": 555,
+    "espoir": 349,
+    "urgence": 301,
+    "tristesse": 162,
+    "determination": 62,
+    "indignation": 29
+  },
+  "messages_without_lexical_evidence": 4111,
+  "mean_voice_params": {
+    "pitch": 0.022034408932223193,
+    "speed": 0.9754234149193188,
+    "energy": 0.53445606454806,
+    "warmth": 0.6626693839768422
+  },
+  "mean_face_params": {
+    "eyebrows": 0.11226978404573659,
+    "mouth": 0.15961387986116174,
+    "eyes": 0.6231289935933,
+    "gaze": 0.6922577501436601
+  },
+  "mean_dimensions": {
+    "solidarite": 0.05937505127237526,
+    "empathie": 0.037395199264959225,
+    "urgence": 0.02370123655296505,
+    "chaleur": 0.12497581346208886,
+    "tristesse": 0.020259561272539334,
+    "espoir": 0.04029489135725497,
+    "determination": 0.01178362237280349,
+    "indignation": 0.005704222656100455
+  }
+}
