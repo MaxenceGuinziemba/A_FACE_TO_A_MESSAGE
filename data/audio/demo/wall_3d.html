@@ -6,7 +6,7 @@
 <title>A Face to a Message</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1210; }
 canvas { display: block; }
 
 #overlay {
@@ -26,7 +26,7 @@ canvas { display: block; }
   font-weight: 300;
   letter-spacing: 6px;
   text-transform: uppercase;
-  color: rgba(255,255,255,0.4);
+  color: rgba(255,228,196,0.5);
   z-index: 11;
   pointer-events: none;
   transition: opacity 0.6s;
@@ -39,7 +39,7 @@ canvas { display: block; }
   text-align: center;
   font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
   font-size: 11px;
-  color: rgba(255,255,255,0.2);
+  color: rgba(255,228,196,0.25);
   z-index: 11;
   pointer-events: none;
 }
@@ -47,7 +47,7 @@ canvas { display: block; }
 #textPanel {
   position: fixed;
   bottom: 0; left: 0; right: 0;
-  background: linear-gradient(to top, rgba(0,0,0,0.95) 60%, transparent);
+  background: linear-gradient(to top, rgba(26,18,16,0.95) 60%, transparent);
   padding: 60px 40px 32px;
   transform: translateY(100%);
   transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
@@ -251,20 +251,20 @@ camera.position.set(0, 0, 14);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setClearColor(0x000000, 1);
+renderer.setClearColor(0x1a1210, 1);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.4;
+renderer.toneMappingExposure = 1.5;
 document.body.appendChild(renderer.domElement);
 
-// ─── Lighting ───
-scene.add(new THREE.AmbientLight(0x2a2a3e, 0.8));
-const keyLight = new THREE.DirectionalLight(0xddeeff, 0.7);
+// ─── Warm, welcoming lighting ───
+scene.add(new THREE.AmbientLight(0x3d2e28, 1.0));
+const keyLight = new THREE.DirectionalLight(0xffe8d0, 0.8);
 keyLight.position.set(2, 4, 6);
 scene.add(keyLight);
-const fillLight = new THREE.DirectionalLight(0x445566, 0.3);
+const fillLight = new THREE.DirectionalLight(0x8b6b4a, 0.4);
 fillLight.position.set(-3, 1, 4);
 scene.add(fillLight);
-const rimLight = new THREE.DirectionalLight(0x667788, 0.2);
+const rimLight = new THREE.DirectionalLight(0x6b4a3a, 0.25);
 rimLight.position.set(0, -2, -3);
 scene.add(rimLight);
 
@@ -357,7 +357,7 @@ function makeEyeMaterial(irisColorHex) {
   return new THREE.ShaderMaterial({
     uniforms: {
       irisColor: { value: irisCol },
-      scleraColor: { value: new THREE.Color(0xf5f0eb) },
+      scleraColor: { value: new THREE.Color(0xe8e0d8) },
       pupilColor: { value: new THREE.Color(0x050505) },
     },
     vertexShader: `
@@ -384,8 +384,8 @@ function makeEyeMaterial(irisColorHex) {
         vec3 col = scleraColor;
 
         // Iris: within ~25 degrees of center
-        float irisOuter = 0.42;
-        float irisInner = 0.15;
+        float irisOuter = 0.50;
+        float irisInner = 0.18;
 
         if (angle < irisOuter) {
           float t = smoothstep(irisOuter, irisOuter - 0.05, angle);
@@ -401,16 +401,16 @@ function makeEyeMaterial(irisColorHex) {
           }
         }
 
-        // Corneal highlight (offset toward upper-left)
-        vec3 hlDir = normalize(vec3(-0.15, 0.2, 1.0));
+        // Subtle corneal highlight (small, not distracting)
+        vec3 hlDir = normalize(vec3(-0.12, 0.18, 1.0));
         float hlAngle = acos(clamp(dot(vNormal, hlDir), 0.0, 1.0));
-        if (hlAngle < 0.1) {
-          float hl = smoothstep(0.1, 0.0, hlAngle) * 0.6;
+        if (hlAngle < 0.06) {
+          float hl = smoothstep(0.06, 0.0, hlAngle) * 0.25;
           col = mix(col, vec3(1.0), hl);
         }
 
-        // Slight ambient lighting
-        float light = 0.6 + 0.4 * facing;
+        // Warm ambient lighting
+        float light = 0.7 + 0.3 * facing;
         col *= light;
 
         gl_FragColor = vec4(col, 1.0);
@@ -426,13 +426,13 @@ function createHair(style, hairColorHex, emotionColor) {
   const hl = hc.clone().lerp(new THREE.Color(emotionColor), 0.1);
   const dk = hc.clone().multiplyScalar(0.7);
 
-  const mat  = new THREE.MeshStandardMaterial({ color: hc, roughness: 0.78, metalness: 0.03 });
-  const matH = new THREE.MeshStandardMaterial({ color: hl, roughness: 0.72, metalness: 0.03 });
-  const matD = new THREE.MeshStandardMaterial({ color: dk, roughness: 0.82, metalness: 0.02 });
+  const mat  = new THREE.MeshStandardMaterial({ color: hc, roughness: 0.78, metalness: 0.03, depthWrite: false });
+  const matH = new THREE.MeshStandardMaterial({ color: hl, roughness: 0.72, metalness: 0.03, depthWrite: false });
+  const matD = new THREE.MeshStandardMaterial({ color: dk, roughness: 0.82, metalness: 0.02, depthWrite: false });
 
   // yFloor: strands cannot go below this y in hair-local space
   // prevents hair from clipping through the face
-  const yFloor = -0.6;
+  const yFloor = 0.0;
 
   function tube(points, radius, segs) {
     const clamped = points.map(p => [p[0], Math.max(p[1], yFloor), p[2]]);
@@ -445,6 +445,7 @@ function createHair(style, hairColorHex, emotionColor) {
     if (pos) m.position.set(pos[0], Math.max(pos[1], yFloor), pos[2]);
     if (rot) m.rotation.set(...rot);
     if (scl) m.scale.set(...scl);
+    m.renderOrder = -1;
     g.add(m);
     return m;
   }
@@ -971,8 +972,8 @@ loader.parse(modelBuffer, '', (gltf) => {
     // Skull top ≈ y=2.7, forehead front ≈ z=1.7, back ≈ z=-2.7
     if (meshInfo.head) {
       const hair = createHair(data.hairStyle || 'buzzcut', data.hairColor || '#1a1209', data.color);
-      hair.scale.setScalar(1.05);
-      hair.position.set(0, 2.55, 0.0);
+      hair.scale.setScalar(0.82);
+      hair.position.set(0, 2.0, 0.0);
       group.add(hair);
     }
 
