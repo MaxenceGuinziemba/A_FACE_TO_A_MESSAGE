@@ -301,6 +301,8 @@ canvas {{ display: block; }}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
 <script>
 "use strict";
 
@@ -436,6 +438,7 @@ const mouse = new THREE.Vector2(0, 0);
 const mouseWorld = new THREE.Vector3(0, 0, 0);
 let webcamActive = false;
 let webcamFaceX = 0, webcamFaceY = 0;
+let webcamGazeX = 0, webcamGazeY = 0;
 
 (function initWebcam() {{
   const btn = document.getElementById('webcamBtn');
@@ -444,116 +447,131 @@ let webcamFaceX = 0, webcamFaceY = 0;
   const previewCanvas = document.getElementById('previewCanvas');
   const previewCtx = previewCanvas.getContext('2d');
   const statusEl = document.getElementById('webcamStatus');
-  const detectCanvas = document.getElementById('webcamCanvas');
-  const detectCtx = detectCanvas.getContext('2d');
-  let prevFrame = null;
-  let smoothX = 0, smoothY = 0;
-  let frameCount = 0;
+  let faceMesh = null;
+  let camera = null;
+  let smoothFX = 0, smoothFY = 0;
+  let smoothGX = 0, smoothGY = 0;
 
   btn.addEventListener('click', async () => {{
     if (webcamActive) {{
       webcamActive = false;
-      video.srcObject.getTracks().forEach(t => t.stop());
+      if (camera) camera.stop();
+      video.srcObject && video.srcObject.getTracks().forEach(t => t.stop());
       video.srcObject = null;
       preview.style.display = 'none';
       btn.textContent = 'Activer webcam';
       btn.style.borderColor = 'rgba(255,255,255,0.2)';
-      prevFrame = null;
       return;
     }}
     try {{
-      const stream = await navigator.mediaDevices.getUserMedia({{
-        video: {{ width: 320, height: 240, facingMode: 'user' }}
-      }});
-      video.srcObject = stream;
-      await video.play();
-      detectCanvas.width = video.videoWidth || 320;
-      detectCanvas.height = video.videoHeight || 240;
-      webcamActive = true;
+      statusEl.textContent = 'Chargement...';
+      statusEl.style.color = '#fbbf24';
       preview.style.display = 'block';
+      btn.textContent = 'Chargement...';
+      btn.style.borderColor = '#fbbf24';
+
+      faceMesh = new FaceMesh({{
+        locateFile: (file) => {{
+          return 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/' + file;
+        }}
+      }});
+      faceMesh.setOptions({{
+        maxNumFaces: 1,
+        refineLandmarks: true,
+        minDetectionConfidence: 0.5,
+        minTrackingConfidence: 0.5
+      }});
+
+      faceMesh.onResults((results) => {{
+        previewCtx.clearRect(0, 0, 160, 120);
+        previewCtx.drawImage(results.image, 0, 0, 160, 120);
+
+        if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {{
+          const lm = results.multiFaceLandmarks[0];
+
+          const nose = lm[1];
+          const rawFX = -(nose.x * 2 - 1);
+          const rawFY = -(nose.y * 2 - 1);
+          smoothFX = smoothFX * 0.6 + rawFX * 0.4;
+          smoothFY = smoothFY * 0.6 + rawFY * 0.4;
+          webcamFaceX = smoothFX;
+          webcamFaceY = smoothFY;
+
+          const irisL = lm[468];
+          const irisR = lm[473];
+          const eyeLL = lm[33];
+          const eyeLR = lm[133];
+          const eyeRL = lm[362];
+          const eyeRR = lm[263];
+          const eyeLCx = (eyeLL.x + eyeLR.x) / 2;
+          const eyeLCy = (eyeLL.y + eyeLR.y) / 2;
+          const eyeRCx = (eyeRL.x + eyeRR.x) / 2;
+          const eyeRCy = (eyeRL.y + eyeRR.y) / 2;
+          const eyeLW = Math.abs(eyeLR.x - eyeLL.x);
+          const eyeRW = Math.abs(eyeRR.x - eyeRL.x);
+
+          let gazeX = 0, gazeY = 0;
+          if (eyeLW > 0.01 && eyeRW > 0.01) {{
+            const lGazeX = (irisL.x - eyeLCx) / (eyeLW * 0.5);
+            const lGazeY = (irisL.y - eyeLCy) / (eyeLW * 0.5);
+            const rGazeX = (irisR.x - eyeRCx) / (eyeRW * 0.5);
+            const rGazeY = (irisR.y - eyeRCy) / (eyeRW * 0.5);
+            gazeX = -((lGazeX + rGazeX) / 2);
+            gazeY = -((lGazeY + rGazeY) / 2);
+          }}
+          smoothGX = smoothGX * 0.5 + gazeX * 0.5;
+          smoothGY = smoothGY * 0.5 + gazeY * 0.5;
+          webcamGazeX = smoothGX;
+          webcamGazeY = smoothGY;
+
+          statusEl.textContent = 'Visage + yeux OK';
+          statusEl.style.color = '#4ade80';
+
+          const nx = (1 - nose.x) * 160;
+          const ny = nose.y * 120;
+          previewCtx.beginPath();
+          previewCtx.arc(nx, ny, 6, 0, Math.PI * 2);
+          previewCtx.strokeStyle = '#4ade80';
+          previewCtx.lineWidth = 2;
+          previewCtx.stroke();
+
+          const ilx = (1 - irisL.x) * 160;
+          const ily = irisL.y * 120;
+          const irx = (1 - irisR.x) * 160;
+          const iry = irisR.y * 120;
+          previewCtx.fillStyle = '#3b82f6';
+          previewCtx.beginPath(); previewCtx.arc(ilx, ily, 3, 0, Math.PI * 2); previewCtx.fill();
+          previewCtx.beginPath(); previewCtx.arc(irx, iry, 3, 0, Math.PI * 2); previewCtx.fill();
+
+        }} else {{
+          statusEl.textContent = 'Pas de visage';
+          statusEl.style.color = '#ef4444';
+          webcamFaceX *= 0.95;
+          webcamFaceY *= 0.95;
+          webcamGazeX *= 0.9;
+          webcamGazeY *= 0.9;
+        }}
+      }});
+
+      await faceMesh.initialize();
+
+      camera = new Camera(video, {{
+        onFrame: async () => {{
+          if (webcamActive) await faceMesh.send({{ image: video }});
+        }},
+        width: 320,
+        height: 240
+      }});
+      await camera.start();
+      webcamActive = true;
       btn.textContent = 'Couper webcam';
       btn.style.borderColor = '#4ade80';
-      statusEl.textContent = 'Calibration...';
-      frameCount = 0;
-
-      trackLoop();
     }} catch(e) {{
-      btn.textContent = 'Webcam refusee';
+      btn.textContent = 'Erreur webcam';
       btn.style.borderColor = '#ef4444';
-      console.error('Webcam error:', e);
+      console.error('Webcam/FaceMesh error:', e);
     }}
   }});
-
-  function trackLoop() {{
-    if (!webcamActive) return;
-    requestAnimationFrame(trackLoop);
-    frameCount++;
-    if (frameCount % 2 !== 0) return;
-
-    const w = detectCanvas.width, h = detectCanvas.height;
-    detectCtx.drawImage(video, 0, 0, w, h);
-    previewCtx.drawImage(video, 0, 0, 160, 120);
-
-    const imgData = detectCtx.getImageData(0, 0, w, h);
-    const cur = imgData.data;
-
-    if (!prevFrame) {{
-      prevFrame = new Uint8Array(cur);
-      statusEl.textContent = 'Pret';
-      statusEl.style.color = '#4ade80';
-      return;
-    }}
-
-    let sumX = 0, sumY = 0, weight = 0;
-    const step = 3;
-    for (let y = 0; y < h; y += step) {{
-      for (let x = 0; x < w; x += step) {{
-        const idx = (y * w + x) * 4;
-        const dr = Math.abs(cur[idx] - prevFrame[idx]);
-        const dg = Math.abs(cur[idx+1] - prevFrame[idx+1]);
-        const db = Math.abs(cur[idx+2] - prevFrame[idx+2]);
-        const diff = dr + dg + db;
-
-        if (diff > 60) {{
-          const bright = (cur[idx] + cur[idx+1] + cur[idx+2]) / 3;
-          const w2 = diff * (0.5 + bright / 512);
-          sumX += x * w2;
-          sumY += y * w2;
-          weight += w2;
-        }}
-      }}
-    }}
-
-    for (let i = 0; i < cur.length; i++) {{
-      prevFrame[i] = prevFrame[i] * 0.85 + cur[i] * 0.15;
-    }}
-
-    if (weight > 500) {{
-      const cx = sumX / weight;
-      const cy = sumY / weight;
-      const rawX = -((cx / w) * 2 - 1);
-      const rawY = -((cy / h) * 2 - 1);
-      smoothX = smoothX * 0.7 + rawX * 0.3;
-      smoothY = smoothY * 0.7 + rawY * 0.3;
-      webcamFaceX = smoothX;
-      webcamFaceY = smoothY;
-      statusEl.textContent = 'Tracking OK';
-      statusEl.style.color = '#4ade80';
-
-      const px = (1 - (cx / w)) * 160;
-      const py = (cy / h) * 120;
-      previewCtx.beginPath();
-      previewCtx.arc(px, py, 8, 0, Math.PI * 2);
-      previewCtx.strokeStyle = '#4ade80';
-      previewCtx.lineWidth = 2;
-      previewCtx.stroke();
-    }} else {{
-      webcamFaceX *= 0.95;
-      webcamFaceY *= 0.95;
-      statusEl.textContent = 'Bouge!';
-      statusEl.style.color = '#fbbf24';
-    }}
-  }}
 }})();
 
 function lerp(a, b, t) {{ return a + (b - a) * t; }}
@@ -1423,14 +1441,14 @@ loader.parse(modelBuffer, '', (gltf) => {{
         }};
         const gz = info._gaze;
 
-        // Raw gaze target from webcam, mouse, or speaker
+        // Raw gaze target from webcam (face pos + eye gaze), mouse, or speaker
         let rawGX = 0, rawGY = 0;
         if (!isActive && speakerPos) {{
           rawGX = (speakerPos.x - baseX) * 0.3;
           rawGY = (speakerPos.y - baseY) * 0.25;
         }} else if (webcamActive) {{
-          rawGX = webcamFaceX * 1.2;
-          rawGY = webcamFaceY * 0.9;
+          rawGX = webcamFaceX * 0.8 + webcamGazeX * 1.5;
+          rawGY = webcamFaceY * 0.6 + webcamGazeY * 1.2;
         }} else {{
           rawGX = (mouseWorld.x - baseX) * 0.4;
           rawGY = (mouseWorld.y - baseY) * 0.35;
