@@ -1441,14 +1441,20 @@ loader.parse(modelBuffer, '', (gltf) => {{
         }};
         const gz = info._gaze;
 
-        // Raw gaze target from webcam (face pos + eye gaze), mouse, or speaker
+        // Raw gaze target — each face looks AT the user from its own position
         let rawGX = 0, rawGY = 0;
         if (!isActive && speakerPos) {{
           rawGX = (speakerPos.x - baseX) * 0.3;
           rawGY = (speakerPos.y - baseY) * 0.25;
         }} else if (webcamActive) {{
-          rawGX = webcamFaceX * 0.8 + webcamGazeX * 1.5;
-          rawGY = webcamFaceY * 0.6 + webcamGazeY * 1.2;
+          const wallW = (COLS - 1) * SPACING_X;
+          const wallH = (ROWS - 1) * SPACING_Y;
+          const userWorldX = webcamFaceX * wallW * 0.6;
+          const userWorldY = webcamFaceY * wallH * 0.5;
+          const lookDirX = (userWorldX - baseX);
+          const lookDirY = (userWorldY - baseY);
+          rawGX = lookDirX * 0.25 + webcamGazeX * 0.8;
+          rawGY = lookDirY * 0.2 + webcamGazeY * 0.6;
         }} else {{
           rawGX = (mouseWorld.x - baseX) * 0.4;
           rawGY = (mouseWorld.y - baseY) * 0.35;
@@ -1626,14 +1632,25 @@ loader.parse(modelBuffer, '', (gltf) => {{
         group.rotation.y = lerp(group.rotation.y, Math.atan2(dx, 10) * 0.5, 0.03);
         group.rotation.x = lerp(group.rotation.x, Math.atan2(-dy, 10) * 0.25, 0.03);
         faceLights[i].intensity = lerp(faceLights[i].intensity, 0.2, 0.03);
+      }} else if (webcamActive) {{
+        // Head turns toward user from this face's own position
+        const wallW = (COLS - 1) * SPACING_X;
+        const wallH = (ROWS - 1) * SPACING_Y;
+        const userWX = webcamFaceX * wallW * 0.6;
+        const userWY = webcamFaceY * wallH * 0.5;
+        const lookX = userWX - baseX;
+        const lookY = userWY - baseY;
+        const headRotY = Math.atan2(lookX, 5) * 0.6 + Math.sin(t * 0.3 + i * 0.8) * 0.01;
+        const headRotX = Math.atan2(-lookY, 5) * 0.35 + Math.sin(t * 0.4 + i * 1.2) * 0.01;
+        group.rotation.y = lerp(group.rotation.y, headRotY, 0.08);
+        group.rotation.x = lerp(group.rotation.x, headRotX, 0.08);
+        faceLights[i].intensity = lerp(faceLights[i].intensity, 0.7, 0.03);
       }} else {{
-        // Head follows webcam or gaze state with idle breathing
-        const camMul = webcamActive ? 1.5 : 1.0;
-        const headRotY = gz2.headX * 0.4 * camMul + Math.sin(t * 0.3 + i * 0.8) * 0.02;
-        const headRotX = -gz2.headY * 0.25 * camMul + Math.sin(t * 0.4 + i * 1.2) * 0.015;
+        const headRotY = gz2.headX * 0.4 + Math.sin(t * 0.3 + i * 0.8) * 0.02;
+        const headRotX = -gz2.headY * 0.25 + Math.sin(t * 0.4 + i * 1.2) * 0.015;
         group.rotation.y = lerp(group.rotation.y, headRotY, 0.06);
         group.rotation.x = lerp(group.rotation.x, headRotX, 0.06);
-        faceLights[i].intensity = lerp(faceLights[i].intensity, webcamActive ? 0.7 : 0.5, 0.03);
+        faceLights[i].intensity = lerp(faceLights[i].intensity, 0.5, 0.03);
       }}
     }});
 
