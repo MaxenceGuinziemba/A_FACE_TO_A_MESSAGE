@@ -27,59 +27,63 @@ DIM_META = {
                       'skin': '#c68642', 'eyeColor': '#3b2f1e', 'hairColor': '#1a1209',
                       'hairStyle': 'braids', 'roughness': 0.55, 'scale': 1.04,
                       'morphPreset': {'jawForward': 0.7, 'cheekPuff': 0.6,
-                                      'mouthSmile_L': 0.5, 'mouthSmile_R': 0.5,
+                                      'mouthSmile_L': 0.6, 'mouthSmile_R': 0.6,
+                                      'mouthDimple_L': 0.3, 'mouthDimple_R': 0.3,
                                       'browOuterUp_L': 0.45, 'browOuterUp_R': 0.45,
-                                      'eyeWide_L': 0.7, 'eyeWide_R': 0.7}},
+                                      'eyeSquint_L': 0.25, 'eyeSquint_R': 0.25}},
     'empathie':      {'label': 'Empathie',      'color': '#3498db',
                       'skin': '#f5d6ba', 'eyeColor': '#4a7c59', 'hairColor': '#c4873a',
                       'hairStyle': 'curly_long', 'roughness': 0.50, 'scale': 0.92,
-                      'morphPreset': {'browInnerUp': 0.8, 'mouthPucker': 0.3,
-                                      'mouthSmile_L': 0.3, 'mouthSmile_R': 0.3,
-                                      'eyeWide_L': 0.6, 'eyeWide_R': 0.6}},
+                      'morphPreset': {'browInnerUp': 0.8,
+                                      'mouthSmile_L': 0.45, 'mouthSmile_R': 0.45,
+                                      'mouthDimple_L': 0.25, 'mouthDimple_R': 0.25,
+                                      'cheekSquint_L': 0.2, 'cheekSquint_R': 0.2,
+                                      'eyeSquint_L': 0.25, 'eyeSquint_R': 0.25}},
     'urgence':       {'label': 'Urgence',       'color': '#e74c3c',
                       'skin': '#8d5524', 'eyeColor': '#2c1810', 'hairColor': '#0a0a0a',
                       'hairStyle': 'buzzcut', 'roughness': 0.60, 'scale': 1.08,
-                      'morphPreset': {'jawForward': 0.85, 'browDown_L': 0.7, 'browDown_R': 0.7,
-                                      'mouthStretch_L': 0.45, 'mouthStretch_R': 0.45,
-                                      'noseSneer_L': 0.5, 'noseSneer_R': 0.5,
-                                      'eyeWide_L': 0.8, 'eyeWide_R': 0.8}},
+                      'morphPreset': {'jawForward': 0.85, 'browDown_L': 0.5, 'browDown_R': 0.5,
+                                      'mouthSmile_L': 0.25, 'mouthSmile_R': 0.25,
+                                      'mouthStretch_L': 0.3, 'mouthStretch_R': 0.3,
+                                      'eyeSquint_L': 0.2, 'eyeSquint_R': 0.2}},
     'chaleur':       {'label': 'Chaleur',       'color': '#f39c12',
                       'skin': '#e0ac69', 'eyeColor': '#5b4c3a', 'hairColor': '#6b3a1f',
                       'hairStyle': 'flowing', 'roughness': 0.52, 'scale': 0.95,
-                      'morphPreset': {'cheekPuff': 0.65, 'mouthSmile_L': 0.6, 'mouthSmile_R': 0.6,
-                                      'browInnerUp': 0.3, 'mouthDimple_L': 0.45, 'mouthDimple_R': 0.45,
-                                      'eyeWide_L': 0.6, 'eyeWide_R': 0.6}},
+                      'morphPreset': {'cheekPuff': 0.5, 'mouthSmile_L': 0.65, 'mouthSmile_R': 0.65,
+                                      'browInnerUp': 0.3, 'mouthDimple_L': 0.4, 'mouthDimple_R': 0.4,
+                                      'cheekSquint_L': 0.3, 'cheekSquint_R': 0.3,
+                                      'eyeSquint_L': 0.25, 'eyeSquint_R': 0.25}},
     'tristesse':     {'label': 'Tristesse',     'color': '#9b59b6',
                       'skin': '#f1c27d', 'eyeColor': '#2a4d6e', 'hairColor': '#2c1a0e',
                       'hairStyle': 'ponytail', 'roughness': 0.48, 'scale': 0.96,
-                      'morphPreset': {'mouthFrown_L': 0.6, 'mouthFrown_R': 0.6,
-                                      'browInnerUp': 0.75, 'mouthClose': 0.35,
-                                      'jawOpen': 0.15, 'mouthLowerDown_L': 0.35, 'mouthLowerDown_R': 0.35,
-                                      'eyeWide_L': 0.6, 'eyeWide_R': 0.6}},
+                      'morphPreset': {'mouthSmile_L': 0.2, 'mouthSmile_R': 0.2,
+                                      'browInnerUp': 0.75, 'mouthClose': 0.2,
+                                      'jawOpen': 0.1,
+                                      'eyeSquint_L': 0.3, 'eyeSquint_R': 0.3}},
     'espoir':        {'label': 'Espoir',        'color': '#1abc9c',
                       'skin': '#d4a76a', 'eyeColor': '#6b8e5a', 'hairColor': '#0d0d0d',
                       'hairStyle': 'afro', 'roughness': 0.54, 'scale': 1.06,
-                      'morphPreset': {'mouthSmile_L': 0.5, 'mouthSmile_R': 0.5,
+                      'morphPreset': {'mouthSmile_L': 0.55, 'mouthSmile_R': 0.55,
                                       'browOuterUp_L': 0.55, 'browOuterUp_R': 0.55,
                                       'jawForward': 0.45, 'cheekPuff': 0.35,
-                                      'eyeWide_L': 0.7, 'eyeWide_R': 0.7}},
+                                      'cheekSquint_L': 0.25, 'cheekSquint_R': 0.25,
+                                      'eyeSquint_L': 0.2, 'eyeSquint_R': 0.2}},
     'determination': {'label': 'Détermination', 'color': '#e67e22',
                       'skin': '#a0724a', 'eyeColor': '#3c2415', 'hairColor': '#1a0e08',
                       'hairStyle': 'cornrows', 'roughness': 0.58, 'scale': 0.91,
-                      'morphPreset': {'browDown_L': 0.8, 'browDown_R': 0.8,
-                                      'mouthClose': 0.55, 'jawForward': 0.8,
-                                      'noseSneer_L': 0.4, 'noseSneer_R': 0.4,
-                                      'mouthStretch_L': 0.3, 'mouthStretch_R': 0.3,
-                                      'mouthPress_L': 0.45, 'mouthPress_R': 0.45,
-                                      'eyeWide_L': 0.7, 'eyeWide_R': 0.7}},
+                      'morphPreset': {'browDown_L': 0.6, 'browDown_R': 0.6,
+                                      'mouthSmile_L': 0.3, 'mouthSmile_R': 0.3,
+                                      'jawForward': 0.8,
+                                      'mouthPress_L': 0.35, 'mouthPress_R': 0.35,
+                                      'eyeSquint_L': 0.25, 'eyeSquint_R': 0.25}},
     'indignation':   {'label': 'Indignation',   'color': '#c0392b',
                       'skin': '#c8956c', 'eyeColor': '#4a3728', 'hairColor': '#3d2b1a',
                       'hairStyle': 'undercut', 'roughness': 0.56, 'scale': 1.01,
-                      'morphPreset': {'mouthPucker': 0.5, 'browDown_L': 0.6, 'browDown_R': 0.5,
-                                      'noseSneer_L': 0.55, 'noseSneer_R': 0.55,
-                                      'mouthFrown_L': 0.45, 'mouthFrown_R': 0.45,
-                                      'jawForward': 0.4, 'mouthShrugLower': 0.35,
-                                      'eyeWide_L': 0.7, 'eyeWide_R': 0.7}},
+                      'morphPreset': {'browDown_L': 0.4, 'browDown_R': 0.35,
+                                      'mouthSmile_L': 0.2, 'mouthSmile_R': 0.2,
+                                      'noseSneer_L': 0.35, 'noseSneer_R': 0.35,
+                                      'jawForward': 0.3, 'mouthShrugLower': 0.25,
+                                      'eyeSquint_L': 0.25, 'eyeSquint_R': 0.25}},
 }
 
 DIM_ORDER = ['solidarite', 'empathie', 'urgence', 'chaleur',
@@ -296,6 +300,16 @@ canvas {{ display: block; }}
 <div id="webcamPreview" style="position:fixed;bottom:90px;right:20px;width:160px;height:120px;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,0.15);display:none;z-index:100">
   <canvas id="previewCanvas" width="160" height="120" style="width:100%;height:100%"></canvas>
   <div id="webcamStatus" style="position:absolute;top:4px;left:8px;font-size:9px;color:#4ade80;font-family:'Segoe UI',sans-serif;text-shadow:0 1px 3px black"></div>
+</div>
+
+<div id="dwellRing" style="position:fixed;pointer-events:none;z-index:90;display:none;transform:translate(-50%,-50%)">
+  <svg width="120" height="120" viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4"/>
+    <circle id="dwellArc" cx="60" cy="60" r="52" fill="none" stroke="#4ade80" stroke-width="4"
+      stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327"
+      transform="rotate(-90 60 60)" style="transition:stroke-dashoffset 0.1s linear"/>
+  </svg>
+  <div id="dwellLabel" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:white;font-size:13px;font-family:'Segoe UI',sans-serif;text-shadow:0 2px 6px black;white-space:nowrap"></div>
 </div>
 
 {audio_html}
@@ -1366,7 +1380,7 @@ loader.parse(modelBuffer, '', (gltf) => {{
     group.add(clone);
 
     // Add flat eye discs positioned at the eye socket openings
-    const eyeDiscGeo = new THREE.CircleGeometry(0.105, 32);
+    const eyeDiscGeo = new THREE.CircleGeometry(0.14, 32);
     meshInfo.eyeDiscs = [];
     for (const eyeMesh of meshInfo.eyes) {{
       const worldPos = new THREE.Vector3();
@@ -1534,6 +1548,12 @@ loader.parse(modelBuffer, '', (gltf) => {{
     }}
   }}
 
+  // ── Dwell-to-speak: regard webcam fixé 3s → déclenche la parole ──
+  let dwellIdx = -1;
+  let dwellStart = 0;
+  const DWELL_MS = 1500;
+  const DWELL_RADIUS = 2.5;
+
   window.addEventListener('mousemove', onMouseMove);
   window.addEventListener('click', onClick);
   window.addEventListener('resize', () => {{
@@ -1635,9 +1655,9 @@ loader.parse(modelBuffer, '', (gltf) => {{
           const dx = webcamGazePointX - baseX;
           const dy = webcamGazePointY - baseY;
           const dist = Math.sqrt(dx * dx + dy * dy) + 0.001;
-          const scale = Math.min(1.0, 0.35 + dist * 0.08) / webcamDepth;
+          const scale = Math.min(1.4, 0.5 + dist * 0.12) / webcamDepth;
           rawGX = dx * scale;
-          rawGY = dy * scale * 0.8;
+          rawGY = dy * scale * 0.9;
         }} else {{
           rawGX = (mouseWorld.x - baseX) * 0.4;
           rawGY = (mouseWorld.y - baseY) * 0.35;
@@ -1726,10 +1746,8 @@ loader.parse(modelBuffer, '', (gltf) => {{
           if (d['eyeLookUp_R'] !== undefined) inf[d['eyeLookUp_R']] = 0;
         }}
 
-        // ── Eye widening when tracking ──
+        // ── Eye gaze intensity ──
         const gazeIntensity = Math.sqrt(clampedEyeX * clampedEyeX + clampedEyeY * clampedEyeY);
-        if (d['eyeWide_L'] !== undefined) inf[d['eyeWide_L']] = Math.max(inf[d['eyeWide_L']], gazeIntensity * 0.12);
-        if (d['eyeWide_R'] !== undefined) inf[d['eyeWide_R']] = Math.max(inf[d['eyeWide_R']], gazeIntensity * 0.12);
 
         // ── Sync iris shader with eye gaze ──
         if (info.eyeShaderMeshes) {{
@@ -1811,7 +1829,18 @@ loader.parse(modelBuffer, '', (gltf) => {{
 
       // ── Coordinated head rotation (driven by gaze state) ──
       const gz2 = info._gaze || {{ headX: 0, headY: 0 }};
-      if (isActive) {{
+      if (webcamActive) {{
+        // Tous les avatars regardent toujours l'utilisateur via webcam
+        const lookX = webcamGazePointX - baseX;
+        const lookY = webcamGazePointY - baseY;
+        const viewDist = 4.0 / webcamDepth;
+        const speakJitter = isActive ? Math.sin(t * 0.7) * 0.02 : 0;
+        const headRotY = Math.atan2(lookX, viewDist) * 1.0 + speakJitter + Math.sin(t * 0.3 + i * 0.8) * 0.008;
+        const headRotX = Math.atan2(-lookY, viewDist) * 0.6 + Math.sin(t * 0.4 + i * 1.2) * 0.006;
+        group.rotation.y = lerp(group.rotation.y, headRotY, 0.1);
+        group.rotation.x = lerp(group.rotation.x, headRotX, 0.1);
+        faceLights[i].intensity = lerp(faceLights[i].intensity, isActive ? 1.5 : 0.7, 0.03);
+      }} else if (isActive) {{
         const speakDrift = Math.sin(t * 0.7) * 0.04;
         const speakSway = Math.sin(t * 0.5) * 0.03;
         group.rotation.x = lerp(group.rotation.x, speakDrift, 0.04);
@@ -1823,16 +1852,6 @@ loader.parse(modelBuffer, '', (gltf) => {{
         group.rotation.y = lerp(group.rotation.y, Math.atan2(dx, 10) * 0.5, 0.03);
         group.rotation.x = lerp(group.rotation.x, Math.atan2(-dy, 10) * 0.25, 0.03);
         faceLights[i].intensity = lerp(faceLights[i].intensity, 0.2, 0.03);
-      }} else if (webcamActive) {{
-        // Head converges toward gaze point from this face's position
-        const lookX = webcamGazePointX - baseX;
-        const lookY = webcamGazePointY - baseY;
-        const viewDist = 4.0 / webcamDepth;
-        const headRotY = Math.atan2(lookX, viewDist) * 0.7 + Math.sin(t * 0.3 + i * 0.8) * 0.008;
-        const headRotX = Math.atan2(-lookY, viewDist) * 0.4 + Math.sin(t * 0.4 + i * 1.2) * 0.006;
-        group.rotation.y = lerp(group.rotation.y, headRotY, 0.1);
-        group.rotation.x = lerp(group.rotation.x, headRotX, 0.1);
-        faceLights[i].intensity = lerp(faceLights[i].intensity, 0.7, 0.03);
       }} else {{
         const headRotY = gz2.headX * 0.4 + Math.sin(t * 0.3 + i * 0.8) * 0.02;
         const headRotX = -gz2.headY * 0.25 + Math.sin(t * 0.4 + i * 1.2) * 0.015;
@@ -1842,18 +1861,71 @@ loader.parse(modelBuffer, '', (gltf) => {{
       }}
     }});
 
-    // ── Hover detection ──
+    // ── Hover detection (souris) ──
     raycaster.setFromCamera(mouse, camera);
     const hits = raycaster.intersectObjects(hoverTargets);
     document.body.style.cursor = hits.length > 0 ? 'pointer' : 'default';
+    const mouseHoveredIdx = hits.length > 0 ? hits[0].object.userData.index : -1;
+
+    // ── Dwell-to-speak (webcam gaze) ──
+    let gazeClosestIdx = -1;
+    if (webcamActive) {{
+      let minDist = DWELL_RADIUS;
+      faceGroups.forEach((group, i) => {{
+        const dx = webcamGazePointX - group.position.x;
+        const dy = webcamGazePointY - group.position.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < minDist) {{
+          minDist = dist;
+          gazeClosestIdx = i;
+        }}
+      }});
+
+      if (gazeClosestIdx >= 0 && gazeClosestIdx !== activeIndex) {{
+        if (gazeClosestIdx !== dwellIdx) {{
+          dwellIdx = gazeClosestIdx;
+          dwellStart = performance.now();
+        }} else if (performance.now() - dwellStart >= DWELL_MS) {{
+          playFace(FACES[dwellIdx], dwellIdx);
+          dwellIdx = -1;
+        }}
+      }} else {{
+        dwellIdx = -1;
+      }}
+    }}
+
+    // ── Dwell ring UI ──
+    const dwellRing = document.getElementById('dwellRing');
+    const dwellArc = document.getElementById('dwellArc');
+    const dwellLabel = document.getElementById('dwellLabel');
+    const CIRC = 327; // 2 * PI * 52
+
+    if (dwellIdx >= 0) {{
+      const progress = Math.min(1, (performance.now() - dwellStart) / DWELL_MS);
+      const pos3d = new THREE.Vector3();
+      faceGroups[dwellIdx].getWorldPosition(pos3d);
+      pos3d.project(camera);
+      const sx = (pos3d.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-pos3d.y * 0.5 + 0.5) * window.innerHeight;
+      dwellRing.style.left = sx + 'px';
+      dwellRing.style.top = sy + 'px';
+      dwellRing.style.display = 'block';
+      dwellArc.setAttribute('stroke-dashoffset', CIRC * (1 - progress));
+      const secsLeft = Math.ceil((DWELL_MS - (performance.now() - dwellStart)) / 1000);
+      dwellLabel.textContent = FACES[dwellIdx].label + ' · ' + secsLeft + 's';
+    }} else {{
+      dwellRing.style.display = 'none';
+    }}
 
     hoverTargets.forEach(target => {{
       const idx = target.userData.index;
-      const isHovered = hits.length > 0 && hits[0].object.userData.index === idx;
+      const isHovered = idx === mouseHoveredIdx || idx === gazeClosestIdx;
       const isAct = idx === activeIndex;
+      const isDwelling = idx === dwellIdx && dwellIdx >= 0;
       const info = faceMeshes[idx];
       if (info.head) {{
-        const goal = isAct ? 0.08 : (isHovered ? 0.06 : 0.03);
+        const dwellProgress = isDwelling ? Math.min(1, (performance.now() - dwellStart) / DWELL_MS) : 0;
+        const goal = isAct ? 0.08 : (isDwelling ? 0.03 + dwellProgress * 0.06 : (isHovered ? 0.06 : 0.03));
         info.head.material.emissiveIntensity = lerp(info.head.material.emissiveIntensity, goal, 0.08);
       }}
     }});
