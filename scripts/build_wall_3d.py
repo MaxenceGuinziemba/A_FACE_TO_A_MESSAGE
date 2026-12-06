@@ -740,7 +740,7 @@ function applyEmotion(mesh, fp, restingInfluences) {{
   for (let i = 0; i < r.length; i++) restingInfluences[i] = r[i];
 }}
 
-// ─── Eye shader material (iris + pupil, sclera fades to transparent at edges) ───
+// ─── Eye shader material (iris + pupil only, sclera = fully transparent) ───
 function makeEyeMaterial(irisColorHex) {{
   const irisCol = new THREE.Color(irisColorHex);
   return new THREE.ShaderMaterial({{
@@ -749,7 +749,7 @@ function makeEyeMaterial(irisColorHex) {{
       gazeOffset: {{ value: new THREE.Vector2(0, 0) }},
     }},
     transparent: true,
-    depthWrite: true,
+    depthWrite: false,
     vertexShader: `
       varying vec3 vNormal;
       void main() {{
@@ -769,18 +769,20 @@ function makeEyeMaterial(irisColorHex) {{
         vec3 shifted = normalize(vNormal + vec3(cg, 0.0));
         float angle = acos(clamp(shifted.z, 0.0, 1.0));
 
-        vec3 col = vec3(0.97);
+        float irisMask = smoothstep(0.48, 0.42, angle);
+        if (irisMask < 0.01) discard;
 
-        float irisMask = smoothstep(0.45, 0.40, angle);
-        vec3 irisCol = mix(irisColor * 0.5, irisColor * 1.3, smoothstep(0.42, 0.18, angle));
-        col = mix(col, irisCol, irisMask);
+        vec3 irisCol = mix(irisColor * 0.4, irisColor * 1.4, smoothstep(0.45, 0.15, angle));
 
-        float pupilMask = smoothstep(0.17, 0.14, angle);
-        col = mix(col, vec3(0.0), pupilMask);
+        float pupilMask = smoothstep(0.17, 0.13, angle);
+        vec3 col = mix(irisCol, vec3(0.0), pupilMask);
+
+        float limbal = smoothstep(0.42, 0.44, angle) * 0.6;
+        col = mix(col, irisColor * 0.15, limbal);
 
         col *= 0.85 + 0.15 * max(0.0, vNormal.z);
 
-        float alpha = smoothstep(1.1, 0.55, angle);
+        float alpha = irisMask;
 
         gl_FragColor = vec4(col, alpha);
       }}
