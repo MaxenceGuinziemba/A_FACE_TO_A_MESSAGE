@@ -1,127 +1,172 @@
 # CONTEXT — A FACE TO A MESSAGE
 
-## 🎯 Vision du projet
-Transformer 20 000 témoignages de solidarité en avatars émotionnels 3D interactifs pour le Musée de l'immigration.
+## Vision du projet
+Transformer 20 000 temoignages de solidarite en avatars emotionnels 3D interactifs pour le Musee de l'immigration.
+Installation : Mur 4m x 1.15m au Musee national de l'histoire de l'immigration.
 
-**Pipeline** : TEXTE → ÉMOTIONS (8 dimensions) → VOIX (TTS) → VISAGE ANIMÉ (3D) → INTERACTION VISITEUR
+**Pipeline** : TEXTE -> EMOTIONS (8 dimensions) -> VOIX (TTS) -> VISAGE ANIME (3D) -> INTERACTION VISITEUR
 
 ---
 
-## 📂 Structure du repo
+## Structure du repo
 
 ```
 A_FACE_TO_A_MESSAGE/
 ├── src/
-│   ├── analysis/emotion_v2.py      — Analyse émotions (lexique FR v2)
+│   ├── analysis/emotion_v2.py      — Analyse emotions (lexique FR v2)
 │   ├── tts/engine.py               — Moteur TTS (Edge TTS, 4 voix)
-│   └── tts/text_prep.py            — Nettoyage texte (élisions, orthographe)
+│   └── tts/text_prep.py            — Nettoyage texte (elisions, orthographe)
 ├── notebooks/
 │   ├── 01_corpus.ipynb             — Chargement et nettoyage corpus
-│   └── 02_emotion.ipynb            — Pipeline émotions v2
+│   └── 02_emotion.ipynb            — Pipeline emotions v2
 ├── scripts/
-│   ├── build_emotion_notebook.py   — Génère 02_emotion.ipynb
-│   ├── build_player.py             — Génère player HTML audio
-│   ├── build_wall.py               — Génère mur 2D SVG
-│   └── build_wall_3d.py            — Génère mur 3D Three.js
+│   ├── build_wall_3d.py            — Assembleur HTML (375 lignes, lit les JS modules)
+│   ├── js/                         — Modules JS du mur 3D (1 fichier = 1 feature)
+│   │   ├── audio.js        (35L)   — Web Audio context, lerp, amplitude
+│   │   ├── lipsync.js      (82L)   — Rhubarb visemes + analyse spectrale
+│   │   ├── eyes.js        (101L)   — Morph targets emotion, shader disque iris
+│   │   ├── gaze.js        (239L)   — Webcam MediaPipe, tracking regard visiteur
+│   │   ├── hair.js        (463L)   — 18 styles de cheveux proceduraux
+│   │   ├── setup.js       (311L)   — Scene, camera, GLB, creation visages
+│   │   └── animation.js   (431L)   — Dwell-to-speak, respiration, blink, boucle animate
+│   ├── generate_lipsync.py         — Genere lipsync_data.json via Rhubarb CLI
+│   ├── build_player.py             — Genere player HTML audio
+│   └── build_wall.py               — Genere mur 2D SVG
+├── tools/
+│   └── rhubarb                     — Rhubarb Lip Sync v1.13.0 (binaire Linux)
 ├── data/
-│   ├── processed/corpus.parquet    — 8 707 messages nettoyés
-│   └── audio/demo/                 — 18 MP3 + 3 HTML (player, wall, wall_3d)
-├── PROJET_HISTORIQUE.md            — ⚠️ METTRE À JOUR AVANT CHAQUE COMMIT
-├── SUIVI.md                        — Journal détaillé jour par jour
+│   ├── processed/corpus.parquet    — 8 707 messages nettoyes
+│   └── audio/demo/                 — 18 MP3 + lipsync_data.json + HTML generes
+├── PROJET_HISTORIQUE.md            — Mettre a jour AVANT chaque commit
+├── SUIVI.md                        — Journal detaille jour par jour
 └── README.md                       — Vue d'ensemble
 ```
 
 ---
 
-## 🔑 Règles importantes
+## Architecture 3D — Mur de visages (wall_3d.html)
+
+### Comment ca fonctionne
+
+`build_wall_3d.py` lit les 7 fichiers JS de `scripts/js/`, les injecte dans un template HTML avec les donnees (FACES, MODEL_B64, LIPSYNC), et produit un fichier HTML self-contained (~3.5 MB).
+
+### Contraintes techniques
+- **Three.js r128** via script tags (pas ES modules)
+- Compatible **file://** (pas de serveur requis pour l'affichage)
+- **FaceCap GLB** : modele unique avec 52 morph targets ARKit, clone 8 fois
+- Tout en base64 dans le HTML (modele + audio)
+- Python f-string templating : `{` JS -> `{{`, `}` JS -> `}}`
+
+### Features implementees
+- **8 visages** (4x2 grid) avec emotions distinctes, cheveux, yeux
+- **Traits genres** : morphs feminins/masculins selon la voix TTS
+- **Yeux** : disques plats CircleGeometry + ShaderMaterial (iris/pupil/sclera)
+- **Dwell-to-speak** : regard fixe webcam 1.5s sur un visage -> declenchement audio
+- **Lip sync hybride** : Rhubarb (forme bouche) x analyse spectrale (intensite)
+- **Webcam tracking** : MediaPipe Face Mesh, tous les avatars regardent le visiteur
+- **Respiration + clignement** automatiques
+
+### Pour regenerer
+```bash
+python3 scripts/build_wall_3d.py
+# Output : data/audio/demo/wall_3d.html
+# Tester : python3 -m http.server 8000 puis http://localhost:8000/data/audio/demo/wall_3d.html
+```
+
+---
+
+## Regles importantes
 
 ### 1. Avant CHAQUE commit/push
-**⚠️ OBLIGATOIRE : Mettre à jour PROJET_HISTORIQUE.md**
-
-Vérifier/ajouter dans PROJET_HISTORIQUE.md :
-- [ ] Nouvelle phase si grosse feature
-- [ ] Livrables ajoutés
-- [ ] Métriques mises à jour (nb commits, lignes code, etc.)
-- [ ] Roadmap actualisée (fait ✅ / en cours 🔄)
-- [ ] Date de dernière mise à jour
+Mettre a jour PROJET_HISTORIQUE.md :
+- Nouvelle phase si grosse feature
+- Livrables ajoutes
+- Metriques mises a jour
+- Roadmap actualisee (fait / en cours)
+- Date de derniere mise a jour
 
 ### 2. Convention de commits
 ```
 Type: Description courte
 
-Body avec détails si nécessaire
+Body avec details si necessaire
 
-Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ```
-
 Types : `Add`, `Fix`, `Update`, `Refactor`, `Remove`
 
 ### 3. Branch strategy
-- `main` → docs uniquement
-- `data-management` → code + données (branche active)
+- `main` -> docs uniquement
+- `data-management` -> code + donnees (branche active)
+- `feat/poc-demos` -> branche courante pour les POCs 3D
 
 ---
 
-## 🎨 Paramètres Avatar (référence)
+## Parametres Avatar (reference)
 
 ### Voice (4 params)
-- `voice_pitch` : [-1, 1] → ±10Hz
-- `voice_speed` : [0.5, 1.5] → ±15%
-- `voice_energy` : [0, 1] → ±15% volume
-- `voice_warmth` : [0, 1] → pause 200-600ms
+- `voice_pitch` : [-1, 1] -> +/-10Hz
+- `voice_speed` : [0.5, 1.5] -> +/-15%
+- `voice_energy` : [0, 1] -> +/-15% volume
+- `voice_warmth` : [0, 1] -> pause 200-600ms
 
 ### Face (4 params)
-- `face_eyebrows` : [-1, 1] → hauteur/inclinaison
-- `face_mouth` : [-1, 1] → frown ↔ smile
-- `face_eyes` : [0, 1] → fermés ↔ écarquillés
-- `face_gaze` : [0, 1] → bas ↔ haut
+- `face_eyebrows` : [-1, 1] -> hauteur/inclinaison
+- `face_mouth` : [-1, 1] -> frown <-> smile
+- `face_eyes` : [0, 1] -> fermes <-> ecarquilles
+- `face_gaze` : [0, 1] -> bas <-> haut
+
+### 8 dimensions emotionnelles
+Solidarite, Empathie, Chaleur, Espoir, Urgence, Determination, Indignation, Tristesse
 
 ---
 
-## 📚 Stack technique (référence rapide)
+## Stack technique
 
-**NLP** : XLM-RoBERTa, spaCy, lexique FR v2 (~200 patterns)  
-**TTS** : Edge TTS (4 voix), pyspellchecker  
-**3D** : Three.js r128 (script tags, file://), GLTFLoader, FaceCap GLB (52 morph targets ARKit, base64-embedded), Web Audio API lip sync, SVG animé  
-**Data** : pandas, numpy, Jupyter  
-**Perspectives** : Bark (TTS GPU), Unity, OpenCV, wawa-lipsync (15 visèmes)
+**NLP** : XLM-RoBERTa, spaCy, lexique FR v2 (~200 patterns)
+**TTS** : Edge TTS (4 voix adultes), pyspellchecker
+**3D** : Three.js r128 (script tags, file://), GLTFLoader, FaceCap GLB (52 morph targets ARKit, base64), Web Audio API
+**Lip sync** : Rhubarb Lip Sync v1.13.0 (offline, visemes A-H) + analyse spectrale runtime
+**Webcam** : MediaPipe Face Mesh (468 landmarks, iris tracking)
+**Data** : pandas, numpy, Jupyter
 
 ---
 
-## 🚦 État actuel (Nov 23)
+## Etat actuel (Dec 6, 2026)
 
-### ✅ FAIT
+### FAIT
 - Corpus 8 707 messages
-- Émotions v2 (71.1% couverture)
+- Emotions v2 (71.1% couverture)
 - TTS v3 (4 voix adultes, prosodie subtile)
 - Avatar 2D SVG + 3D Three.js
-- 18 démos audio
+- 18 demos audio + lipsync JSON
+- Mur 3D : 8 visages, cheveux, yeux, genre, webcam tracking, dwell-to-speak
+- Refactoring modulaire : 7 fichiers JS (1 fichier = 1 feature)
+- Lip sync hybride (Rhubarb visemes + spectral)
 
-### 🔄 EN COURS
-- Notebook 03_tts.ipynb (batch 8 707 messages)
-- Mur 3D étendu (N visages)
+### EN COURS
+- Lip sync : ameliorer la combinaison visemes/spectral (pas encore optimal)
+- Tests du refactoring modulaire en navigateur
 
-### 🎯 NEXT
+### NEXT
+- Lip sync parfait (fine-tuning du mapping Rhubarb -> ARKit)
+- Avatars plus varies (modeles GLB distincts, pas juste clones)
+- Optimisation Three.js (LOD, instancing pour N visages)
 - Tests unitaires (pytest)
-- Sync labiale précise
-- Optimisation Three.js (LOD, instancing)
 
 ---
 
-## 🔍 Points d'attention
+## Bugs connus a eviter
 
-### Bugs connus à éviter
-- ❌ Ne PAS ajouter les défauts avant division dans `compute_avatar_params`
-- ❌ Ne PAS utiliser pitch ±50Hz (voix enfantines)
-- ❌ Ne PAS découper texte par phrases pour TTS (troncature)
-- ❌ Ne PAS oublier `html.escape()` dans les builders HTML (XSS)
-
-### Best practices
-- ✅ Toujours tester sur 2-3 messages avant batch
-- ✅ Vérifier variance des params avatar après changement
-- ✅ Nettoyer `__pycache__` avant régénération
-- ✅ Commit petit et fréquent, pas de gros diff 2000+ lignes
+- Ne PAS ajouter les defauts avant division dans `compute_avatar_params`
+- Ne PAS utiliser pitch +/-50Hz (voix enfantines)
+- Ne PAS decouper texte par phrases pour TTS (troncature)
+- TOUJOURS utiliser `html.escape()` dans les builders HTML (XSS)
+- Three.js z-positions : features DEVANT la tete (z > z_head_front)
+- Python f-strings : `{` -> `{{` et `}` -> `}}` dans le JS template
+- Yeux : les disques plats marchent, les spheres non (renderOrder)
+- eyeSquint (ferme les paupieres) pas eyeWide (trop effrayant)
 
 ---
 
-*Context créé le 23 novembre 2026 — À lire au début de chaque session*
+*Context mis a jour le 6 decembre 2026*

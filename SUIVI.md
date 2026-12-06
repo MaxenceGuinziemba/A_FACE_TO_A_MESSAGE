@@ -131,7 +131,7 @@ J'ai utilisé Claude comme assistant de programmation pour :
 
 ---
 
-## État au 4 décembre 2026
+## État au 6 décembre 2026
 
 ### Briques fonctionnelles
 
@@ -143,22 +143,21 @@ J'ai utilisé Claude comme assistant de programmation pour :
 | Préparation texte | ✅ | Élisions, orthographe, genre | [`text_prep.py`](src/tts/text_prep.py) |
 | Player audio | ✅ | 18 démos avec lecteur HTML | [`player.html`](data/audio/demo/player.html) |
 | Mur SVG (MVP) | ✅ | 8 visages 2D interactifs | [`wall.html`](data/audio/demo/wall.html) |
-| Mur 3D Three.js | ✅ | GLB réaliste, lip sync spectral, yeux shader, cheveux | [`wall_3d.html`](data/audio/demo/wall_3d.html) |
+| Mur 3D Three.js | ✅ | GLB réaliste, lip sync spectral, yeux shader | [`wall_3d.html`](data/audio/demo/wall_3d.html) |
 | Yeux réalistes | ✅ | ShaderMaterial iris/pupille/reflet cornéen | |
 | Lip sync spectral | ✅ | FFT 5 bandes, détection phonétique (plosives, voyelles, fricatives) | |
-| Avatars diversifiés | ✅ | 8 peaux, 16 coiffures, genre M/F par voix | |
+| Avatars diversifiés | ✅ | 8 peaux, genre M/F, architecture multi-modèles | |
 | Face tracking POC | ✅ | MediaPipe webcam, yeux suivent visiteur | [`tracking_poc.html`](data/audio/demo/tracking_poc.html) |
 | Sécurité | ✅ | XSS corrigé, code mort nettoyé | |
 
 ### Prochaines étapes
 
-- [ ] **Positionnement cheveux** : ajustement fin des 16 coiffures sur le crâne
+- [ ] **Modèles GLB distincts** : 8 avatars avec cheveux intégrés (Avaturn / MakeHuman) → `data/models/avatars/`
 - [ ] **Génération batch** : audio pour les 8 707 messages (~3h Edge TTS)
-- [ ] **Modèles GLB variés** : 8 visages distincts (Ready Player Me / MakeHuman)
 - [ ] **Lip sync spectral dans tracking POC** : même système que wall_3d
 - [ ] **Mur étendu** : grille dynamique N visages
 - [ ] **Tests** : pytest pour les modules core
 
 ---
 
-*Dernière mise à jour : 4 décembre 2026*
+*Dernière mise à jour : 6 décembre 2026*

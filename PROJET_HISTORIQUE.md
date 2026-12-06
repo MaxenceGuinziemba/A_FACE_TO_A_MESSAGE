@@ -22,7 +22,7 @@ Chaque témoignage devient un **visage sculptural** qui parle avec sa propre voi
 |-----------|----------------------|
 | **Core NLP & Emotion** | **XLM-RoBERTa** (Hugging Face) : validation multilingue zero-shot<br>**Lexique contextuel français v2** : 8 dimensions (cf au dessus)<br>**spaCy** : tokenisation et lemmatisation |
 | **Text-to-Speech** | **Edge TTS** (Microsoft) : 4 voix adultes françaises (Vivienne, Denise, Remy, Henri)<br>**pyspellchecker** : correction orthographique<br>Prosodie SSML : pitch ±10Hz, speed ±15%, volume ±15% |
-| **Avatar & Visuel** | **Three.js r128** (script tags, compatible file://) : rendu 3D temps réel (WebGL)<br>**GLTFLoader** + modèle **FaceCap** (52 ARKit morph targets)<br>**Web Audio API** : lip sync amplitude en temps réel<br>**SVG animé** : version 2D légère (MVP) |
+| **Avatar & Visuel** | **Three.js r128** (script tags, compatible file://) : rendu 3D temps réel (WebGL)<br>**GLTFLoader** + modèle **FaceCap** (52 ARKit morph targets)<br>**Rhubarb Lip Sync** v1.13.0 : visèmes pré-calculés × **Web Audio API** spectral temps réel<br>**MediaPipe Face Mesh** : face tracking webcam + dwell-to-speak<br>**SVG animé** : version 2D légère (MVP) |
 | **Data & Infra** | **pandas, numpy** : traitement du corpus de 8 707 messages<br>**Jupyter** : notebooks interactifs |
 | **Perspectives** | **Bark (Suno AI)** : synthèse vocale ultra-expressive (nécessite un GPU)<br>**Unity / Blender** : création d'avatars 3D photoréalistes pour l'installation finale<br>**OpenCV / MediaPipe** : détection de la présence des visiteurs |
 
@@ -177,26 +177,56 @@ Chaque témoignage devient un **visage sculptural** qui parle avec sa propre voi
 - Iris avec dégradé + rim foncé, pupille noire, highlight spéculaire
 - Détection des meshes yeux par **parent bone name** (meshes sans nom dans le GLB)
 
-✅ **Lip sync spectral phonétique** :
-- Remplacement du lip sync par amplitude par une **analyse spectrale temps réel** (Web Audio FFT 1024 bins)
-- 5 bandes de fréquence : F1 (200-800Hz → ouverture mâchoire), F2 (800-2500Hz → forme lèvres), high (2500-5000Hz), sibilant (4000-8000Hz)
-- **Détection phonétique** : plosives B/P/M → bouche fermée, voyelles arrondies OU/O → funnel+pucker, voyelles étirées I/É → stretch, fricatives S/CH → lèvres pressées
-- Rhubarb Lip Sync v1.13.0 intégré (génère les données, non utilisé pour l'animation)
+✅ **Lip sync hybride Rhubarb × Spectral** :
+- **Rhubarb Lip Sync v1.13.0** : timeline de visèmes (A-H) pré-calculée offline pour chaque audio
+- 8 formes de bouche ARKit : lèvres fermées (A/M,B,P), ouvert léger (B/K,S,T), ouvert large (C,D/voyelles), arrondi (E/O,OU), dents-lèvre (F/F,V), vélaire (G), voyelle longue (H/L)
+- Lookup par `audio.currentTime` → recherche binaire dans la timeline → forme courante
+- **Analyse spectrale temps réel** (Web Audio FFT) : module l'intensité des formes Rhubarb
+- Détection plosives (chute d'énergie → mouthClose), sibilantes (4-8kHz → lèvres pressées)
+- Résultat : forme de bouche précise (Rhubarb) × amplitude naturelle (spectral)
 
 ✅ **Avatars diversifiés** :
 - 8 tons de peau, couleurs d'yeux, roughness différents par émotion
 - **Genre M/F** basé sur la voix TTS (Vivienne/Denise = F, Henri/Remy = M)
-- **16 coiffures procédurales** : flowing, afro, buzzcut, braids, straight, bun, bob, dreads, mohawk, curly_short, ponytail, cornrows, pixie, faux_hawk, twists, undercut, curly_long, spiky
-- Cheveux générés avec `TubeGeometry` + `CatmullRomCurve3` pour des formes organiques
-- Palette de 11 couleurs de cheveux
+
+**v6** (Déc 6) :
+
+🔄 **Refactoring avatars — architecture multi-modèles** :
+- Suppression des cheveux procéduraux (450 lignes, résultat non satisfaisant)
+- Infrastructure multi-modèles : chaque avatar peut charger un GLB distinct (`data/models/avatars/{dim}.glb`)
+- Fallback automatique sur le modèle FaceCap par défaut si pas de modèle dédié
+- Chargement asynchrone des modèles (Promise-based)
+- Préservation des modèles dédiés (textures, cheveux intégrés) quand disponibles
 
 ✅ **Face tracking webcam (POC)** :
 - MediaPipe Face Landmark Detection via CDN
 - Yeux du visage 3D suivent le visiteur via la caméra
 - POC séparé : `tracking_poc.html` (nécessite serveur HTTP)
 
+**v7** (Déc 6) :
+
+✅ **Yeux et expressions** :
+- Disques plats (CircleGeometry) pour les yeux, rayon agrandi (0.14) pour sclera bien visible
+- Paupières fermées : `eyeSquint` 0.2-0.3 sur tous les presets (remplacement `eyeWide`)
+- Sourcils épais (3 tubes superposés par sourcil) + 14 cils supérieurs courbés + 6 cils inférieurs
+- Expressions chaleureuses : sourire léger (`mouthSmile`), fossettes (`mouthDimple`), joues remontées (`cheekSquint`)
+- Émotions négatives adoucies (urgence, détermination, indignation moins agressifs)
+
+✅ **Dwell-to-speak webcam** :
+- Regard fixé sur un visage pendant 1.5s → déclenche automatiquement la parole
+- Anneau de progression SVG vert autour du visage ciblé avec label (émotion + décompte)
+- Zone de détection élargie (rayon 2.5) pour faciliter le ciblage
+- Tous les avatars regardent l'utilisateur en permanence (y compris celui qui parle)
+- Rotation tête et amplitude yeux augmentées pour regard plus marqué
+
+✅ **Lip sync hybride Rhubarb × Spectral** :
+- Rhubarb donne la **forme** de bouche (quel phonème), spectral donne l'**intensité** (combien ouvrir)
+- 8 formes ARKit mappées depuis les visèmes Rhubarb (A-H)
+- Détection sibilantes et plosives en complément spectral
+- Lissage inter-formes pour transitions naturelles
+
 📦 **Livrables** :
-- `data/audio/demo/wall_3d.html` (3478 KB)
+- `data/audio/demo/wall_3d.html` (~3497 KB)
 - `data/audio/demo/tracking_poc.html` (2398 KB)
 - `scripts/build_wall_3d.py`
 - `scripts/build_tracking_poc.py`
@@ -249,18 +279,16 @@ Exemple : **Urgence**
 - [x] 18 démos audio + 2 players HTML
 - [x] Yeux réalistes (ShaderMaterial iris/pupille/reflet)
 - [x] Lip sync spectral phonétique (FFT temps réel, détection plosives/voyelles/fricatives)
-- [x] Avatars diversifiés (8 peaux, 16 coiffures procédurales, genre M/F)
+- [x] Avatars diversifiés (8 peaux, genre M/F, architecture multi-modèles)
 - [x] Face tracking webcam POC (MediaPipe)
 - [x] Audit sécurité (XSS fixé, code mort supprimé)
 
 ### 🔄 En cours
 - [ ] **Notebook 03_tts.ipynb** : génération audio par lots (8 707 messages, environ 3h)
 - [ ] **Mur 3D étendu** : passage de 8 à N visages via une grille dynamique
-- [ ] **Positionnement cheveux** : ajustement fin de la position/échelle des 16 coiffures
-
 ### 🎯 Prochaines étapes (court terme)
+- [ ] **Modèles GLB distincts** : 8 avatars avec cheveux intégrés (Avaturn / MakeHuman) → `data/models/avatars/`
 - [ ] Tests unitaires (pytest) pour `emotion_v2`, `text_prep`, `engine`
-- [ ] Modèles GLB variés (8 visages distincts via MakeHuman/MPFB ou Ready Player Me)
 - [ ] Optimisation Three.js (LOD, instancing pour 100+ visages)
 - [ ] Intégrer lip sync spectral dans le tracking POC
 
@@ -315,7 +343,7 @@ Exemple : **Urgence**
 | **Audio générés** | 18 démos (8 dimensions × 2-3 messages) |
 | **Voix françaises** | 4 (Vivienne, Denise, Remy, Henri) |
 | **Paramètres avatar** | 8 (4 voix + 4 face) |
-| **Coiffures procédurales** | 16 styles × 11 couleurs |
+| **Architecture avatars** | Multi-modèles (1 GLB par émotion, fallback FaceCap) |
 | **Lip sync** | Spectral FFT (5 bandes, détection phonétique) |
 | **Commits GitHub** | 15+ sur `data-management` / `feat/poc-demos` |
 | **Notebooks** | 2 (corpus + émotions) |
@@ -359,4 +387,4 @@ Exemple : **Urgence**
 
 ---
 
-*Document mis à jour le 4 décembre 2026 (v5 yeux réalistes + lip sync spectral + cheveux procéduraux + face tracking) — Synthèse de suivi du projet A Face to a Message*
+*Document mis à jour le 6 décembre 2026 (v6 architecture multi-modèles, suppression cheveux procéduraux) — Synthèse de suivi du projet A Face to a Message*

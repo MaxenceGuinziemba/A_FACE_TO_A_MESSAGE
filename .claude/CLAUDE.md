@@ -1,140 +1,121 @@
 # A FACE TO A MESSAGE — Instructions Claude
 
-## 🎯 Projet
-Transformer 20 000 témoignages de solidarité en avatars émotionnels 3D interactifs.  
-Installation : Mur 4m × 1.15m au Musée de l'immigration.
+## Projet
+Transformer 20 000 temoignages de solidarite en avatars emotionnels 3D interactifs.
+Installation : Mur 4m x 1.15m au Musee de l'immigration.
 
-**Pipeline** : TEXTE → ÉMOTIONS → VOIX → VISAGE ANIMÉ → INTERACTION VISITEUR
+**Pipeline** : TEXTE -> EMOTIONS -> VOIX -> VISAGE ANIME -> INTERACTION VISITEUR
 
 ---
 
-## 📖 Context à lire en début de session
+## Context a lire en debut de session
 
 **OBLIGATOIRE** : Lire `.claude/PROJECT_CONTEXT.md` pour :
-- Structure du repo
-- État actuel du projet
+- Structure du repo (scripts/js/ = 7 modules, build_wall_3d.py = assembleur)
+- Architecture 3D et contraintes (Three.js r128, file://, script tags)
+- Etat actuel du projet
 - Stack technique
-- Bugs connus à éviter
+- Bugs connus a eviter
 
 ---
 
-## ⚠️ RÈGLE ABSOLUE : Mise à jour historique
+## REGLE ABSOLUE : Mise a jour historique
 
 **AVANT CHAQUE COMMIT/PUSH** :
 
-1. **Invoquer** `/update-history` (ou le faire manuellement)
-2. **Mettre à jour** `PROJET_HISTORIQUE.md` avec :
+1. **Mettre a jour** `PROJET_HISTORIQUE.md` avec :
    - Nouvelle phase si grosse feature
-   - Livrables ajoutés
-   - Roadmap actualisée (fait ✅ / en cours 🔄)
-   - Métriques du projet
-   - Date de mise à jour
-3. **Synchroniser** `PROJET_HISTORIQUE_GDOCS.md` si nécessaire
-4. **Commit** avec message descriptif + attribution
+   - Livrables ajoutes
+   - Roadmap actualisee (fait / en cours)
+   - Metriques du projet
+   - Date de mise a jour
+2. **Commit** avec message descriptif + attribution
 
 ---
 
-## 🔧 Conventions
+## Conventions
 
 ### Commits
 ```
 Type: Description courte
 
-Détails optionnels
+Details optionnels
 
-Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
 ```
 
 Types : `Add`, `Fix`, `Update`, `Refactor`, `Remove`
 
 ### Branch
-- `main` → docs uniquement
-- `data-management` → code + données (branche active, toujours push dessus)
+- `main` -> docs uniquement
+- `data-management` -> code + donnees
+- `feat/poc-demos` -> branche courante pour les POCs 3D
 
-### Avant génération
+### Avant generation
 - Nettoyer `__pycache__` : `find . -name "__pycache__" -exec rm -rf {} + 2>/dev/null`
 - Tester sur 2-3 messages avant batch complet
 
 ---
 
-## 🚫 Bugs à éviter absolument
+## Bugs a eviter absolument
 
-1. **Normalisation avatar params** : Ne PAS ajouter défauts avant division
-2. **TTS pitch** : Ne PAS dépasser ±10Hz (risque voix enfantines)
-3. **TTS texte** : Envoyer texte complet en un appel (pas de découpage)
+1. **Normalisation avatar params** : Ne PAS ajouter defauts avant division
+2. **TTS pitch** : Ne PAS depasser +/-10Hz (risque voix enfantines)
+3. **TTS texte** : Envoyer texte complet en un appel (pas de decoupage)
 4. **HTML builders** : TOUJOURS utiliser `html.escape()` (XSS)
-5. **Three.js z-positions** : Features DEVANT la tête (z > z_head_front)
+5. **Three.js z-positions** : Features DEVANT la tete (z > z_head_front)
+6. **Python f-strings** : `{` -> `{{` et `}` -> `}}` dans le JS embeded
+7. **Yeux** : disques plats CircleGeometry, PAS de spheres (renderOrder broken)
+8. **Paupieres** : eyeSquint (naturel), PAS eyeWide (effrayant)
 
 ---
 
-## 📂 Fichiers clés
+## Architecture JS modulaire (mur 3D)
 
-| Fichier | Rôle | Fréquence mise à jour |
+Le mur 3D est construit par `scripts/build_wall_3d.py` qui assemble 7 fichiers JS :
+
+| Fichier | Role | Lignes |
+|---------|------|--------|
+| `scripts/js/audio.js` | Web Audio, lerp, amplitude | 35 |
+| `scripts/js/lipsync.js` | Rhubarb visemes + spectral | 82 |
+| `scripts/js/eyes.js` | Morph targets, shader iris | 101 |
+| `scripts/js/gaze.js` | Webcam MediaPipe tracking | 239 |
+| `scripts/js/hair.js` | 18 styles cheveux proceduraux | 463 |
+| `scripts/js/setup.js` | Scene, GLB, creation visages | 311 |
+| `scripts/js/animation.js` | Dwell, respiration, boucle | 431 |
+
+Le builder injecte les donnees (FACES, MODEL_B64, LIPSYNC) et produit un HTML self-contained.
+
+Pour regenerer : `python3 scripts/build_wall_3d.py`
+Pour tester : `python3 -m http.server 8000` puis ouvrir `data/audio/demo/wall_3d.html`
+
+---
+
+## Fichiers cles
+
+| Fichier | Role | Frequence mise a jour |
 |---------|------|----------------------|
 | `PROJET_HISTORIQUE.md` | Historique projet | **Avant chaque commit** |
-| `PROJET_HISTORIQUE_GDOCS.md` | Version Google Docs | Si PROJET_HISTORIQUE.md modifié |
-| `SUIVI.md` | Journal détaillé | Quotidien (journal brut) |
-| `README.md` | Vue d'ensemble | Rarement (grandes étapes) |
-| `.claude/PROJECT_CONTEXT.md` | Context de session | Après grosse feature |
+| `SUIVI.md` | Journal detaille | Quotidien |
+| `README.md` | Vue d'ensemble | Rarement |
+| `.claude/PROJECT_CONTEXT.md` | Context de session | Apres grosse feature |
 
 ---
 
-## 🎨 Paramètres Avatar (référence rapide)
-
-**Voice** (4) : pitch [-1,1], speed [0.5,1.5], energy [0,1], warmth [0,1]  
-**Face** (4) : eyebrows [-1,1], mouth [-1,1], eyes [0,1], gaze [0,1]
-
-**8 dimensions émotionnelles** :  
-Solidarité, Empathie, Chaleur, Espoir, Urgence, Détermination, Indignation, Tristesse
-
----
-
-## 🔄 Workflow typique
-
-### Nouvelle feature
-1. Lire `.claude/PROJECT_CONTEXT.md`
-2. Coder + tester
-3. Nettoyer `__pycache__`
-4. **`/update-history`** ou mise à jour manuelle
-5. `git add <fichiers>`
-6. `git commit -m "..."`
-7. `git push origin data-management`
-
-### Debug/fix
-1. Identifier le bug
-2. Fixer + vérifier que ça marche
-3. **Mettre à jour PROJET_HISTORIQUE.md** (section "Corrections" ou "Problèmes résolus")
-4. Commit/push
-
-### Ajout de démo
-1. Générer les fichiers
-2. Tester dans navigateur
-3. **Mettre à jour** :
-   - `PROJET_HISTORIQUE.md` → Livrables de la phase courante
-   - Métriques (nb démos, taille fichiers)
-4. Commit/push
-
----
-
-## 📊 État actuel (référence rapide)
+## Etat actuel (Dec 6, 2026)
 
 **Fait** :
-- Corpus 8 707 messages
-- Émotions v2 (71.1% couverture)
-- TTS v3 (4 voix adultes)
-- Avatar 2D SVG + 3D Three.js
-- 18 démos audio
+- Corpus 8 707 messages, emotions v2, TTS v3
+- Mur 3D : 8 visages, cheveux, yeux, genre, webcam, dwell-to-speak
+- Lip sync hybride (Rhubarb + spectral)
+- Refactoring modulaire (7 JS modules)
 
-**En cours** :
-- Notebook 03_tts.ipynb (batch complet)
-- Mur 3D étendu (N visages)
-
-**Next** :
-- Tests unitaires
-- Sync labiale précise
-- Optimisation Three.js
+**A faire** :
+- Tester le refactoring en navigateur
+- Ameliorer lip sync (combinaison visemes/spectral pas optimale)
+- Avatars plus varies (modeles GLB distincts)
+- Optimisation pour N visages
 
 ---
 
-*Instructions créées le 23 novembre 2026*  
-*À suivre pour chaque session de travail sur A FACE TO A MESSAGE*
+*Instructions mises a jour le 6 decembre 2026*
