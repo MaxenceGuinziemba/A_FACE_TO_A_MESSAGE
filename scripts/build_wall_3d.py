@@ -25,28 +25,60 @@ MALE_VOICES = {'Henri', 'Remy'}
 DIM_META = {
     'solidarite':    {'label': 'Solidarité',    'color': '#2ecc71',
                       'skin': '#c68642', 'eyeColor': '#3b2f1e', 'hairColor': '#1a1209',
-                      'hairStyle': 'braids', 'roughness': 0.55, 'scale': 1.02},
+                      'hairStyle': 'braids', 'roughness': 0.55, 'scale': 1.04,
+                      'morphPreset': {'jawForward': 0.7, 'cheekPuff': 0.6,
+                                      'mouthSmile_L': 0.5, 'mouthSmile_R': 0.5,
+                                      'browOuterUp_L': 0.45, 'browOuterUp_R': 0.45,
+                                      'cheekSquint_L': 0.4, 'cheekSquint_R': 0.4}},
     'empathie':      {'label': 'Empathie',      'color': '#3498db',
                       'skin': '#f5d6ba', 'eyeColor': '#4a7c59', 'hairColor': '#c4873a',
-                      'hairStyle': 'curly_long', 'roughness': 0.50, 'scale': 0.97},
+                      'hairStyle': 'curly_long', 'roughness': 0.50, 'scale': 0.92,
+                      'morphPreset': {'browInnerUp': 0.8, 'mouthPucker': 0.3,
+                                      'cheekSquint_L': 0.5, 'cheekSquint_R': 0.5,
+                                      'mouthSmile_L': 0.3, 'mouthSmile_R': 0.3,
+                                      'eyeSquint_L': 0.4, 'eyeSquint_R': 0.4}},
     'urgence':       {'label': 'Urgence',       'color': '#e74c3c',
                       'skin': '#8d5524', 'eyeColor': '#2c1810', 'hairColor': '#0a0a0a',
-                      'hairStyle': 'buzzcut', 'roughness': 0.60, 'scale': 1.04},
+                      'hairStyle': 'buzzcut', 'roughness': 0.60, 'scale': 1.08,
+                      'morphPreset': {'jawForward': 0.85, 'browDown_L': 0.7, 'browDown_R': 0.7,
+                                      'mouthStretch_L': 0.45, 'mouthStretch_R': 0.45,
+                                      'noseSneer_L': 0.5, 'noseSneer_R': 0.5,
+                                      'eyeWide_L': 0.5, 'eyeWide_R': 0.5}},
     'chaleur':       {'label': 'Chaleur',       'color': '#f39c12',
                       'skin': '#e0ac69', 'eyeColor': '#5b4c3a', 'hairColor': '#6b3a1f',
-                      'hairStyle': 'flowing', 'roughness': 0.52, 'scale': 0.98},
+                      'hairStyle': 'flowing', 'roughness': 0.52, 'scale': 0.95,
+                      'morphPreset': {'cheekPuff': 0.65, 'mouthSmile_L': 0.6, 'mouthSmile_R': 0.6,
+                                      'cheekSquint_L': 0.55, 'cheekSquint_R': 0.55,
+                                      'browInnerUp': 0.3, 'mouthDimple_L': 0.45, 'mouthDimple_R': 0.45}},
     'tristesse':     {'label': 'Tristesse',     'color': '#9b59b6',
                       'skin': '#f1c27d', 'eyeColor': '#2a4d6e', 'hairColor': '#2c1a0e',
-                      'hairStyle': 'ponytail', 'roughness': 0.48, 'scale': 1.00},
+                      'hairStyle': 'ponytail', 'roughness': 0.48, 'scale': 0.96,
+                      'morphPreset': {'mouthFrown_L': 0.6, 'mouthFrown_R': 0.6,
+                                      'browInnerUp': 0.75, 'mouthClose': 0.35,
+                                      'jawOpen': 0.15, 'mouthLowerDown_L': 0.35, 'mouthLowerDown_R': 0.35,
+                                      'eyeSquint_L': 0.3, 'eyeSquint_R': 0.3}},
     'espoir':        {'label': 'Espoir',        'color': '#1abc9c',
                       'skin': '#d4a76a', 'eyeColor': '#6b8e5a', 'hairColor': '#0d0d0d',
-                      'hairStyle': 'afro', 'roughness': 0.54, 'scale': 1.03},
+                      'hairStyle': 'afro', 'roughness': 0.54, 'scale': 1.06,
+                      'morphPreset': {'mouthSmile_L': 0.5, 'mouthSmile_R': 0.5,
+                                      'browOuterUp_L': 0.55, 'browOuterUp_R': 0.55,
+                                      'jawForward': 0.45, 'cheekPuff': 0.35,
+                                      'eyeWide_L': 0.35, 'eyeWide_R': 0.35}},
     'determination': {'label': 'Détermination', 'color': '#e67e22',
                       'skin': '#a0724a', 'eyeColor': '#3c2415', 'hairColor': '#1a0e08',
-                      'hairStyle': 'cornrows', 'roughness': 0.58, 'scale': 0.96},
+                      'hairStyle': 'cornrows', 'roughness': 0.58, 'scale': 0.91,
+                      'morphPreset': {'browDown_L': 0.8, 'browDown_R': 0.8,
+                                      'mouthClose': 0.55, 'jawForward': 0.8,
+                                      'noseSneer_L': 0.4, 'noseSneer_R': 0.4,
+                                      'mouthStretch_L': 0.3, 'mouthStretch_R': 0.3,
+                                      'mouthPress_L': 0.45, 'mouthPress_R': 0.45}},
     'indignation':   {'label': 'Indignation',   'color': '#c0392b',
                       'skin': '#c8956c', 'eyeColor': '#4a3728', 'hairColor': '#3d2b1a',
-                      'hairStyle': 'undercut', 'roughness': 0.56, 'scale': 1.01},
+                      'hairStyle': 'undercut', 'roughness': 0.56, 'scale': 1.01,
+                      'morphPreset': {'mouthPucker': 0.5, 'browDown_L': 0.6, 'browDown_R': 0.5,
+                                      'noseSneer_L': 0.55, 'noseSneer_R': 0.55,
+                                      'mouthFrown_L': 0.45, 'mouthFrown_R': 0.45,
+                                      'jawForward': 0.4, 'mouthShrugLower': 0.35}},
 }
 
 DIM_ORDER = ['solidarite', 'empathie', 'urgence', 'chaleur',
@@ -102,6 +134,7 @@ for dim in DIM_ORDER:
                 'text': html_mod.escape(m['text']),
                 'voice': log_map[m['id']]['voice_name'],
                 'audioStem': audio_stem,
+                'morphPreset': meta.get('morphPreset', {}),
             })
             audio_elements.append(
                 f'<audio id="audio-{dim}" preload="auto">'
@@ -256,6 +289,14 @@ canvas {{ display: block; }}
 <div id="hint">Cliquez sur un visage</div>
 <div id="footer">T&eacute;l&eacute;com Paris &middot; Mus&eacute;e de l&#39;immigration</div>
 
+<button id="webcamBtn" style="position:fixed;bottom:50px;right:20px;z-index:100;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:12px;font-family:'Segoe UI',sans-serif;backdrop-filter:blur(8px);transition:all 0.3s">Activer webcam</button>
+<video id="webcamVideo" autoplay playsinline muted style="display:none"></video>
+<canvas id="webcamCanvas" style="display:none"></canvas>
+<div id="webcamPreview" style="position:fixed;bottom:90px;right:20px;width:160px;height:120px;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,0.15);display:none;z-index:100">
+  <canvas id="previewCanvas" width="160" height="120" style="width:100%;height:100%"></canvas>
+  <div id="webcamStatus" style="position:absolute;top:4px;left:8px;font-size:9px;color:#4ade80;font-family:'Segoe UI',sans-serif;text-shadow:0 1px 3px black"></div>
+</div>
+
 {audio_html}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -393,6 +434,127 @@ const hoverTargets = [];
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2(0, 0);
 const mouseWorld = new THREE.Vector3(0, 0, 0);
+let webcamActive = false;
+let webcamFaceX = 0, webcamFaceY = 0;
+
+(function initWebcam() {{
+  const btn = document.getElementById('webcamBtn');
+  const video = document.getElementById('webcamVideo');
+  const preview = document.getElementById('webcamPreview');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const previewCtx = previewCanvas.getContext('2d');
+  const statusEl = document.getElementById('webcamStatus');
+  const detectCanvas = document.getElementById('webcamCanvas');
+  const detectCtx = detectCanvas.getContext('2d');
+  let prevFrame = null;
+  let smoothX = 0, smoothY = 0;
+  let frameCount = 0;
+
+  btn.addEventListener('click', async () => {{
+    if (webcamActive) {{
+      webcamActive = false;
+      video.srcObject.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
+      preview.style.display = 'none';
+      btn.textContent = 'Activer webcam';
+      btn.style.borderColor = 'rgba(255,255,255,0.2)';
+      prevFrame = null;
+      return;
+    }}
+    try {{
+      const stream = await navigator.mediaDevices.getUserMedia({{
+        video: {{ width: 320, height: 240, facingMode: 'user' }}
+      }});
+      video.srcObject = stream;
+      await video.play();
+      detectCanvas.width = video.videoWidth || 320;
+      detectCanvas.height = video.videoHeight || 240;
+      webcamActive = true;
+      preview.style.display = 'block';
+      btn.textContent = 'Couper webcam';
+      btn.style.borderColor = '#4ade80';
+      statusEl.textContent = 'Calibration...';
+      frameCount = 0;
+
+      trackLoop();
+    }} catch(e) {{
+      btn.textContent = 'Webcam refusee';
+      btn.style.borderColor = '#ef4444';
+      console.error('Webcam error:', e);
+    }}
+  }});
+
+  function trackLoop() {{
+    if (!webcamActive) return;
+    requestAnimationFrame(trackLoop);
+    frameCount++;
+    if (frameCount % 2 !== 0) return;
+
+    const w = detectCanvas.width, h = detectCanvas.height;
+    detectCtx.drawImage(video, 0, 0, w, h);
+    previewCtx.drawImage(video, 0, 0, 160, 120);
+
+    const imgData = detectCtx.getImageData(0, 0, w, h);
+    const cur = imgData.data;
+
+    if (!prevFrame) {{
+      prevFrame = new Uint8Array(cur);
+      statusEl.textContent = 'Pret';
+      statusEl.style.color = '#4ade80';
+      return;
+    }}
+
+    let sumX = 0, sumY = 0, weight = 0;
+    const step = 3;
+    for (let y = 0; y < h; y += step) {{
+      for (let x = 0; x < w; x += step) {{
+        const idx = (y * w + x) * 4;
+        const dr = Math.abs(cur[idx] - prevFrame[idx]);
+        const dg = Math.abs(cur[idx+1] - prevFrame[idx+1]);
+        const db = Math.abs(cur[idx+2] - prevFrame[idx+2]);
+        const diff = dr + dg + db;
+
+        if (diff > 60) {{
+          const bright = (cur[idx] + cur[idx+1] + cur[idx+2]) / 3;
+          const w2 = diff * (0.5 + bright / 512);
+          sumX += x * w2;
+          sumY += y * w2;
+          weight += w2;
+        }}
+      }}
+    }}
+
+    for (let i = 0; i < cur.length; i++) {{
+      prevFrame[i] = prevFrame[i] * 0.85 + cur[i] * 0.15;
+    }}
+
+    if (weight > 500) {{
+      const cx = sumX / weight;
+      const cy = sumY / weight;
+      const rawX = -((cx / w) * 2 - 1);
+      const rawY = -((cy / h) * 2 - 1);
+      smoothX = smoothX * 0.7 + rawX * 0.3;
+      smoothY = smoothY * 0.7 + rawY * 0.3;
+      webcamFaceX = smoothX;
+      webcamFaceY = smoothY;
+      statusEl.textContent = 'Tracking OK';
+      statusEl.style.color = '#4ade80';
+
+      const px = (1 - (cx / w)) * 160;
+      const py = (cy / h) * 120;
+      previewCtx.beginPath();
+      previewCtx.arc(px, py, 8, 0, Math.PI * 2);
+      previewCtx.strokeStyle = '#4ade80';
+      previewCtx.lineWidth = 2;
+      previewCtx.stroke();
+    }} else {{
+      webcamFaceX *= 0.95;
+      webcamFaceY *= 0.95;
+      statusEl.textContent = 'Bouge!';
+      statusEl.style.color = '#fbbf24';
+    }}
+  }}
+}})();
 
 function lerp(a, b, t) {{ return a + (b - a) * t; }}
 
@@ -463,67 +625,43 @@ function applyEmotion(mesh, fp, restingInfluences) {{
   for (let i = 0; i < r.length; i++) restingInfluences[i] = r[i];
 }}
 
-// ─── Eye shader material (iris+pupil rendered via position-based shader) ───
+// ─── Eye shader material (clean iris + pupil on white sclera) ───
 function makeEyeMaterial(irisColorHex) {{
   const irisCol = new THREE.Color(irisColorHex);
   return new THREE.ShaderMaterial({{
     uniforms: {{
       irisColor: {{ value: irisCol }},
-      scleraColor: {{ value: new THREE.Color(0xe8e0d8) }},
-      pupilColor: {{ value: new THREE.Color(0x050505) }},
+      gazeOffset: {{ value: new THREE.Vector2(0, 0) }},
     }},
     vertexShader: `
       varying vec3 vNormal;
-      varying vec3 vPosition;
       void main() {{
         vNormal = normalize(normalMatrix * normal);
-        vPosition = (modelViewMatrix * vec4(position, 1.0)).xyz;
-        gl_Position = projectionMatrix * vec4(vPosition, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }}
     `,
     fragmentShader: `
       uniform vec3 irisColor;
-      uniform vec3 scleraColor;
-      uniform vec3 pupilColor;
+      uniform vec2 gazeOffset;
       varying vec3 vNormal;
-      varying vec3 vPosition;
+
       void main() {{
-        // How much the normal faces the camera (0=edge, 1=dead center)
-        float facing = max(0.0, vNormal.z);
-        // Angle from center of the eye (front-facing direction)
-        float angle = acos(clamp(facing, 0.0, 1.0));
+        vec2 cg = gazeOffset * 0.5;
+        float gLen = length(cg);
+        if (gLen > 0.3) cg *= 0.3 / gLen;
+        vec3 shifted = normalize(vNormal + vec3(cg, 0.0));
+        float angle = acos(clamp(shifted.z, 0.0, 1.0));
 
-        vec3 col = scleraColor;
+        vec3 col = vec3(0.97);
 
-        // Iris: within ~25 degrees of center
-        float irisOuter = 0.50;
-        float irisInner = 0.18;
+        float irisMask = smoothstep(0.45, 0.40, angle);
+        vec3 irisCol = mix(irisColor * 0.5, irisColor * 1.3, smoothstep(0.42, 0.18, angle));
+        col = mix(col, irisCol, irisMask);
 
-        if (angle < irisOuter) {{
-          float t = smoothstep(irisOuter, irisOuter - 0.05, angle);
-          // Iris with darker rim
-          float rimDark = smoothstep(irisOuter - 0.05, irisOuter, angle) * 0.4;
-          vec3 iris = irisColor * (1.0 - rimDark);
-          col = mix(col, iris, t);
+        float pupilMask = smoothstep(0.17, 0.14, angle);
+        col = mix(col, vec3(0.0), pupilMask);
 
-          // Pupil: within ~8 degrees of center
-          if (angle < irisInner) {{
-            float pt = smoothstep(irisInner, irisInner - 0.03, angle);
-            col = mix(col, pupilColor, pt);
-          }}
-        }}
-
-        // Subtle corneal highlight (small, not distracting)
-        vec3 hlDir = normalize(vec3(-0.12, 0.18, 1.0));
-        float hlAngle = acos(clamp(dot(vNormal, hlDir), 0.0, 1.0));
-        if (hlAngle < 0.06) {{
-          float hl = smoothstep(0.06, 0.0, hlAngle) * 0.25;
-          col = mix(col, vec3(1.0), hl);
-        }}
-
-        // Warm ambient lighting
-        float light = 0.7 + 0.3 * facing;
-        col *= light;
+        col *= 0.85 + 0.15 * max(0.0, vNormal.z);
 
         gl_FragColor = vec4(col, 1.0);
       }}
@@ -538,9 +676,9 @@ function createHair(style, hairColorHex, emotionColor) {{
   const hl = hc.clone().lerp(new THREE.Color(emotionColor), 0.1);
   const dk = hc.clone().multiplyScalar(0.7);
 
-  const mat  = new THREE.MeshStandardMaterial({{ color: hc, roughness: 0.78, metalness: 0.03, depthWrite: false }});
-  const matH = new THREE.MeshStandardMaterial({{ color: hl, roughness: 0.72, metalness: 0.03, depthWrite: false }});
-  const matD = new THREE.MeshStandardMaterial({{ color: dk, roughness: 0.82, metalness: 0.02, depthWrite: false }});
+  const mat  = new THREE.MeshStandardMaterial({{ color: hc, roughness: 0.78, metalness: 0.03, depthWrite: true }});
+  const matH = new THREE.MeshStandardMaterial({{ color: hl, roughness: 0.72, metalness: 0.03, depthWrite: true }});
+  const matD = new THREE.MeshStandardMaterial({{ color: dk, roughness: 0.82, metalness: 0.02, depthWrite: true }});
 
   // yFloor: strands cannot go below this y in hair-local space
   // prevents hair from clipping through the face
@@ -557,7 +695,7 @@ function createHair(style, hairColorHex, emotionColor) {{
     if (pos) m.position.set(pos[0], Math.max(pos[1], yFloor), pos[2]);
     if (rot) m.rotation.set(...rot);
     if (scl) m.scale.set(...scl);
-    m.renderOrder = -1;
+    m.renderOrder = 1;
     g.add(m);
     return m;
   }}
@@ -1037,7 +1175,7 @@ loader.parse(modelBuffer, '', (gltf) => {{
     const eyeColorVal = new THREE.Color(data.eyeColor || '#3b2f1e');
     const roughness = data.roughness || 0.55;
 
-    const meshInfo = {{ head: null, teeth: null, eyes: [], restingInfluences: null }};
+    const meshInfo = {{ head: null, teeth: null, eyes: [], eyeShaderMeshes: [], restingInfluences: null }};
 
     clone.traverse((child) => {{
       if (child.isMesh) {{
@@ -1045,11 +1183,14 @@ loader.parse(modelBuffer, '', (gltf) => {{
 
         const name = (child.name || '').toLowerCase();
         const parentName = (child.parent && child.parent.name || '').toLowerCase();
-        const isEye = name.includes('eye') || parentName === 'eyeleft' || parentName === 'eyeright';
+        const isEyeball = parentName === 'eyeleft' || parentName === 'eyeright'
+          || parentName === 'grp_eyeleft' || parentName === 'grp_eyeright'
+          || name === 'eyeleft' || name === 'eyeright';
         const isTeeth = name.includes('teeth') || name.includes('tooth');
 
-        if (isEye) {{
+        if (isEyeball) {{
           child.material = makeEyeMaterial(data.eyeColor || '#3b2f1e');
+          meshInfo.eyeShaderMeshes.push(child);
         }} else if (isTeeth) {{
           child.material.emissive = color.clone();
           child.material.emissiveIntensity = 0.01;
@@ -1066,6 +1207,15 @@ loader.parse(modelBuffer, '', (gltf) => {{
           meshInfo.head = child;
           meshInfo.restingInfluences = new Float32Array(child.morphTargetInfluences.length);
           applyEmotion(child, data.face, meshInfo.restingInfluences);
+          // Apply morph preset for facial diversity
+          if (data.morphPreset) {{
+            const dict = child.morphTargetDictionary;
+            for (const [name, val] of Object.entries(data.morphPreset)) {{
+              if (dict[name] !== undefined) {{
+                meshInfo.restingInfluences[dict[name]] = Math.min(1, (meshInfo.restingInfluences[dict[name]] || 0) + val);
+              }}
+            }}
+          }}
           for (let i = 0; i < meshInfo.restingInfluences.length; i++) {{
             child.morphTargetInfluences[i] = meshInfo.restingInfluences[i];
           }}
@@ -1079,14 +1229,19 @@ loader.parse(modelBuffer, '', (gltf) => {{
 
     group.add(clone);
 
-    // Add hair — positioned on top of head
-    // Head bounding box in group-local: center≈(0, 0.32, -0.47), size≈(3.3, 4.8, 4.3)
-    // Skull top ≈ y=2.7, forehead front ≈ z=1.7, back ≈ z=-2.7
+    // Add hair — compute position from actual head geometry
     if (meshInfo.head) {{
+      meshInfo.head.geometry.computeBoundingBox();
+      const bb = meshInfo.head.geometry.boundingBox;
+      const headTop = bb.max.y;
+      const headCenterZ = (bb.max.z + bb.min.z) * 0.5;
+      const headWidth = bb.max.x - bb.min.x;
+
       const hair = createHair(data.hairStyle || 'buzzcut', data.hairColor || '#1a1209', data.color);
-      hair.scale.setScalar(0.82);
-      hair.position.set(0, 2.0, 0.0);
-      group.add(hair);
+      const hairScale = headWidth * 0.37;
+      hair.scale.setScalar(hairScale);
+      hair.position.set(0, headTop * baseScale * 0.92, headCenterZ * baseScale * 0.15);
+      clone.add(hair);
     }}
 
     // Hit target for raycasting
@@ -1127,8 +1282,8 @@ loader.parse(modelBuffer, '', (gltf) => {{
     const dist = -camera.position.z / dir.z;
     mouseWorld.copy(camera.position).add(dir.multiplyScalar(dist));
 
-    camera.position.x = mouse.x * 0.25;
-    camera.position.y = mouse.y * 0.15;
+    camera.position.x = mouse.x * 0.6;
+    camera.position.y = mouse.y * 0.4;
     camera.lookAt(0, 0, 0);
   }}
 
@@ -1255,49 +1410,124 @@ loader.parse(modelBuffer, '', (gltf) => {{
           }}
         }}
 
-        // ── Saccades (micro eye jitters between fixation points) ──
-        if (!info._saccadeNext) info._saccadeNext = t + 0.3 + Math.random() * 0.8;
-        if (!info._saccadeOff) info._saccadeOff = {{ x: 0, y: 0 }};
-        if (t >= info._saccadeNext) {{
-          info._saccadeOff = {{ x: (Math.random() - 0.5) * 0.08, y: (Math.random() - 0.5) * 0.04 }};
-          info._saccadeNext = t + 0.2 + Math.random() * 1.2;
-        }}
+        // ── Natural eye gaze system ──
+        // Init per-face gaze state
+        if (!info._gaze) info._gaze = {{
+          eyeX: 0, eyeY: 0,
+          headX: 0, headY: 0,
+          targetX: 0, targetY: 0,
+          saccadeNext: t + 1 + Math.random() * 2,
+          saccadeJitterX: 0, saccadeJitterY: 0,
+          settled: true,
+          lastTargetX: 0, lastTargetY: 0,
+        }};
+        const gz = info._gaze;
 
-        // ── Eye gaze via morph targets ──
-        let gazeX = 0, gazeY = 0;
+        // Raw gaze target from webcam, mouse, or speaker
+        let rawGX = 0, rawGY = 0;
         if (!isActive && speakerPos) {{
-          const dx = speakerPos.x - baseX;
-          const dy = speakerPos.y - baseY;
-          gazeX = Math.max(-1, Math.min(1, dx * 0.25));
-          gazeY = Math.max(-1, Math.min(1, dy * 0.2));
+          rawGX = (speakerPos.x - baseX) * 0.3;
+          rawGY = (speakerPos.y - baseY) * 0.25;
+        }} else if (webcamActive) {{
+          rawGX = webcamFaceX * 1.2;
+          rawGY = webcamFaceY * 0.9;
         }} else {{
-          gazeX = Math.max(-1, Math.min(1, (mouseWorld.x - baseX) * 0.18));
-          gazeY = Math.max(-1, Math.min(1, (mouseWorld.y - baseY) * 0.14));
+          rawGX = (mouseWorld.x - baseX) * 0.4;
+          rawGY = (mouseWorld.y - baseY) * 0.35;
         }}
-        gazeX += info._saccadeOff.x;
-        gazeY += info._saccadeOff.y;
-        gazeX = Math.max(-1, Math.min(1, gazeX));
-        gazeY = Math.max(-1, Math.min(1, gazeY));
+        rawGX = Math.max(-1, Math.min(1, rawGX));
+        rawGY = Math.max(-1, Math.min(1, rawGY));
 
-        if (gazeX > 0) {{
-          if (d['eyeLookOut_L'] !== undefined) inf[d['eyeLookOut_L']] = gazeX * 0.85;
-          if (d['eyeLookIn_R'] !== undefined) inf[d['eyeLookIn_R']] = gazeX * 0.85;
-        }} else {{
-          if (d['eyeLookIn_L'] !== undefined) inf[d['eyeLookIn_L']] = -gazeX * 0.85;
-          if (d['eyeLookOut_R'] !== undefined) inf[d['eyeLookOut_R']] = -gazeX * 0.85;
-        }}
-        if (gazeY > 0) {{
-          if (d['eyeLookUp_L'] !== undefined) inf[d['eyeLookUp_L']] = gazeY * 0.7;
-          if (d['eyeLookUp_R'] !== undefined) inf[d['eyeLookUp_R']] = gazeY * 0.7;
-        }} else {{
-          if (d['eyeLookDown_L'] !== undefined) inf[d['eyeLookDown_L']] = -gazeY * 0.7;
-          if (d['eyeLookDown_R'] !== undefined) inf[d['eyeLookDown_R']] = -gazeY * 0.7;
+        // Fixation micro-saccades (tiny jitters while holding gaze)
+        if (t >= gz.saccadeNext) {{
+          gz.saccadeJitterX = (Math.random() - 0.5) * 0.05;
+          gz.saccadeJitterY = (Math.random() - 0.5) * 0.03;
+          gz.saccadeNext = t + 0.15 + Math.random() * 0.8;
         }}
 
-        // ── Eye widening when tracking (subtle attention cue) ──
-        const gazeIntensity = Math.sqrt(gazeX * gazeX + gazeY * gazeY);
-        if (d['eyeWide_L'] !== undefined) inf[d['eyeWide_L']] = Math.max(inf[d['eyeWide_L']], gazeIntensity * 0.15);
-        if (d['eyeWide_R'] !== undefined) inf[d['eyeWide_R']] = Math.max(inf[d['eyeWide_R']], gazeIntensity * 0.15);
+        // Detect large gaze shift (saccade trigger)
+        const shiftX = rawGX - gz.lastTargetX;
+        const shiftY = rawGY - gz.lastTargetY;
+        const shiftDist = Math.sqrt(shiftX * shiftX + shiftY * shiftY);
+        if (shiftDist > 0.15) {{
+          gz.settled = false;
+          gz.lastTargetX = rawGX;
+          gz.lastTargetY = rawGY;
+        }}
+
+        // Saccadic speed: fast jump then slow settle
+        const eyeSpeed = gz.settled ? 0.08 : 0.35;
+        const headSpeed = gz.settled ? 0.04 : 0.06;
+
+        // Check if eyes have arrived (mark settled)
+        const errX = rawGX - gz.eyeX;
+        const errY = rawGY - gz.eyeY;
+        if (Math.abs(errX) < 0.05 && Math.abs(errY) < 0.05) gz.settled = true;
+
+        // Target with micro-saccades
+        gz.targetX = rawGX + gz.saccadeJitterX;
+        gz.targetY = rawGY + gz.saccadeJitterY;
+
+        // Eyes move toward target (fast saccade then settle)
+        gz.eyeX = lerp(gz.eyeX, gz.targetX, eyeSpeed);
+        gz.eyeY = lerp(gz.eyeY, gz.targetY, eyeSpeed);
+
+        // Head follows eyes with delay — takes over when gaze is far
+        const gazeLen = Math.sqrt(gz.eyeX * gz.eyeX + gz.eyeY * gz.eyeY);
+        const headShare = Math.min(1, gazeLen * 0.6);
+        gz.headX = lerp(gz.headX, gz.eyeX * headShare, headSpeed);
+        gz.headY = lerp(gz.headY, gz.eyeY * headShare, headSpeed);
+
+        // Eye morph = total gaze minus what the head already covers
+        const eyeMorphX = gz.eyeX - gz.headX * 0.7;
+        const eyeMorphY = gz.eyeY - gz.headY * 0.7;
+
+        // Clamp eye morph (don't strain eyes to extremes)
+        const clampedEyeX = Math.max(-0.75, Math.min(0.75, eyeMorphX));
+        const clampedEyeY = Math.max(-0.65, Math.min(0.65, eyeMorphY));
+
+        // Apply to morph targets — leading eye is slightly ahead
+        const leadL = clampedEyeX > 0 ? 1.0 : 0.92;
+        const leadR = clampedEyeX > 0 ? 0.92 : 1.0;
+
+        if (clampedEyeX > 0) {{
+          if (d['eyeLookOut_L'] !== undefined) inf[d['eyeLookOut_L']] = clampedEyeX * leadL;
+          if (d['eyeLookIn_R'] !== undefined) inf[d['eyeLookIn_R']] = clampedEyeX * leadR;
+          if (d['eyeLookIn_L'] !== undefined) inf[d['eyeLookIn_L']] = 0;
+          if (d['eyeLookOut_R'] !== undefined) inf[d['eyeLookOut_R']] = 0;
+        }} else {{
+          if (d['eyeLookIn_L'] !== undefined) inf[d['eyeLookIn_L']] = -clampedEyeX * leadL;
+          if (d['eyeLookOut_R'] !== undefined) inf[d['eyeLookOut_R']] = -clampedEyeX * leadR;
+          if (d['eyeLookOut_L'] !== undefined) inf[d['eyeLookOut_L']] = 0;
+          if (d['eyeLookIn_R'] !== undefined) inf[d['eyeLookIn_R']] = 0;
+        }}
+        if (clampedEyeY > 0) {{
+          if (d['eyeLookUp_L'] !== undefined) inf[d['eyeLookUp_L']] = clampedEyeY * 0.85;
+          if (d['eyeLookUp_R'] !== undefined) inf[d['eyeLookUp_R']] = clampedEyeY * 0.85;
+          if (d['eyeLookDown_L'] !== undefined) inf[d['eyeLookDown_L']] = 0;
+          if (d['eyeLookDown_R'] !== undefined) inf[d['eyeLookDown_R']] = 0;
+        }} else {{
+          if (d['eyeLookDown_L'] !== undefined) inf[d['eyeLookDown_L']] = -clampedEyeY * 0.85;
+          if (d['eyeLookDown_R'] !== undefined) inf[d['eyeLookDown_R']] = -clampedEyeY * 0.85;
+          if (d['eyeLookUp_L'] !== undefined) inf[d['eyeLookUp_L']] = 0;
+          if (d['eyeLookUp_R'] !== undefined) inf[d['eyeLookUp_R']] = 0;
+        }}
+
+        // ── Eye widening when tracking ──
+        const gazeIntensity = Math.sqrt(clampedEyeX * clampedEyeX + clampedEyeY * clampedEyeY);
+        if (d['eyeWide_L'] !== undefined) inf[d['eyeWide_L']] = Math.max(inf[d['eyeWide_L']], gazeIntensity * 0.12);
+        if (d['eyeWide_R'] !== undefined) inf[d['eyeWide_R']] = Math.max(inf[d['eyeWide_R']], gazeIntensity * 0.12);
+
+        // ── Sync iris shader with eye gaze ──
+        if (info.eyeShaderMeshes) {{
+          for (const eyeMesh of info.eyeShaderMeshes) {{
+            if (eyeMesh.material.uniforms && eyeMesh.material.uniforms.gazeOffset) {{
+              const u = eyeMesh.material.uniforms.gazeOffset.value;
+              u.x = lerp(u.x, -clampedEyeX * 0.3, 0.15);
+              u.y = lerp(u.y, -clampedEyeY * 0.25, 0.15);
+            }}
+          }}
+        }}
 
         if (isActive) {{
           // ── Spectral lip sync ──
@@ -1364,41 +1594,28 @@ loader.parse(modelBuffer, '', (gltf) => {{
         }}
       }}
 
-      // ── Eye object rotation (if model has eye bones) ──
-      if (info.eyes.length > 0) {{
-        let lookTarget;
-        if (!isActive && speakerPos) {{
-          lookTarget = speakerPos;
-        }} else {{
-          lookTarget = mouseWorld;
-        }}
-        info.eyes.forEach(eye => {{
-          const local = eye.parent.worldToLocal(lookTarget.clone());
-          const maxAngle = 0.4;
-          const targetRotY = Math.max(-maxAngle, Math.min(maxAngle, Math.atan2(local.x, local.z)));
-          const targetRotX = Math.max(-maxAngle, Math.min(maxAngle, -Math.atan2(local.y, local.z)));
-          eye.rotation.y = lerp(eye.rotation.y, targetRotY, 0.14);
-          eye.rotation.x = lerp(eye.rotation.x, targetRotX, 0.14);
-        }});
-      }}
-
-      // ── Head rotation ──
+      // ── Coordinated head rotation (driven by gaze state) ──
+      const gz2 = info._gaze || {{ headX: 0, headY: 0 }};
       if (isActive) {{
-        group.rotation.x = lerp(group.rotation.x, Math.sin(t * 0.7) * 0.04, 0.04);
-        group.rotation.y = lerp(group.rotation.y, Math.sin(t * 0.5) * 0.03, 0.04);
+        const speakDrift = Math.sin(t * 0.7) * 0.04;
+        const speakSway = Math.sin(t * 0.5) * 0.03;
+        group.rotation.x = lerp(group.rotation.x, speakDrift, 0.04);
+        group.rotation.y = lerp(group.rotation.y, speakSway, 0.04);
         faceLights[i].intensity = 1.3 + Math.sin(t * 2) * 0.4;
       }} else if (speakerPos) {{
         const dx = speakerPos.x - baseX;
         const dy = speakerPos.y - baseY;
-        group.rotation.y = lerp(group.rotation.y, Math.atan2(dx, 10) * 0.5, 0.025);
-        group.rotation.x = lerp(group.rotation.x, Math.atan2(-dy, 10) * 0.25, 0.025);
+        group.rotation.y = lerp(group.rotation.y, Math.atan2(dx, 10) * 0.5, 0.03);
+        group.rotation.x = lerp(group.rotation.x, Math.atan2(-dy, 10) * 0.25, 0.03);
         faceLights[i].intensity = lerp(faceLights[i].intensity, 0.2, 0.03);
       }} else {{
-        const idleGazeY = Math.atan2(mouseWorld.x - baseX, 12) * 0.3 + Math.sin(t * 0.3 + i * 0.8) * 0.03;
-        const idleGazeX = Math.atan2(-(mouseWorld.y - baseY), 12) * 0.15 + Math.sin(t * 0.4 + i * 1.2) * 0.02;
-        group.rotation.y = lerp(group.rotation.y, idleGazeY, 0.035);
-        group.rotation.x = lerp(group.rotation.x, idleGazeX, 0.035);
-        faceLights[i].intensity = lerp(faceLights[i].intensity, 0.5, 0.03);
+        // Head follows webcam or gaze state with idle breathing
+        const camMul = webcamActive ? 1.5 : 1.0;
+        const headRotY = gz2.headX * 0.4 * camMul + Math.sin(t * 0.3 + i * 0.8) * 0.02;
+        const headRotX = -gz2.headY * 0.25 * camMul + Math.sin(t * 0.4 + i * 1.2) * 0.015;
+        group.rotation.y = lerp(group.rotation.y, headRotY, 0.06);
+        group.rotation.x = lerp(group.rotation.x, headRotX, 0.06);
+        faceLights[i].intensity = lerp(faceLights[i].intensity, webcamActive ? 0.7 : 0.5, 0.03);
       }}
     }});
 
