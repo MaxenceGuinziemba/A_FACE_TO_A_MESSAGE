@@ -439,6 +439,9 @@ const mouseWorld = new THREE.Vector3(0, 0, 0);
 let webcamActive = false;
 let webcamFaceX = 0, webcamFaceY = 0;
 let webcamGazeX = 0, webcamGazeY = 0;
+let webcamHeadYaw = 0, webcamHeadPitch = 0;
+let webcamDepth = 1.0;
+let webcamGazePointX = 0, webcamGazePointY = 0;
 
 (function initWebcam() {{
   const btn = document.getElementById('webcamBtn');
@@ -448,14 +451,99 @@ let webcamGazeX = 0, webcamGazeY = 0;
   const previewCtx = previewCanvas.getContext('2d');
   const statusEl = document.getElementById('webcamStatus');
   let faceMesh = null;
-  let camera = null;
-  let smoothFX = 0, smoothFY = 0;
-  let smoothGX = 0, smoothGY = 0;
+  let mpCamera = null;
+
+  const sm = {{
+    faceX: 0, faceY: 0,
+    gazeX: 0, gazeY: 0,
+    headYaw: 0, headPitch: 0,
+    depth: 1.0,
+    gazePointX: 0, gazePointY: 0
+  }};
+
+  function estimateHeadPose(lm) {{
+    const noseTip = lm[1];
+    const chin = lm[152];
+    const foreheadL = lm[21];
+    const foreheadR = lm[251];
+    const leftEyeOuter = lm[33];
+    const rightEyeOuter = lm[263];
+
+    const faceCenterX = (foreheadL.x + foreheadR.x) / 2;
+    const faceCenterY = (foreheadL.y + chin.y * 0.3 + foreheadR.y) / 2;
+    const faceW = Math.abs(rightEyeOuter.x - leftEyeOuter.x);
+    const faceH = Math.abs(chin.y - ((foreheadL.y + foreheadR.y) / 2));
+
+    let yaw = 0, pitch = 0;
+    if (faceW > 0.01) {{
+      const noseOffX = (noseTip.x - faceCenterX) / faceW;
+      yaw = Math.asin(Math.max(-1, Math.min(1, noseOffX * 2.5)));
+    }}
+    if (faceH > 0.01) {{
+      const verticalCenter = (foreheadL.y + foreheadR.y) / 2 + faceH * 0.38;
+      const noseOffY = (noseTip.y - verticalCenter) / faceH;
+      pitch = Math.asin(Math.max(-1, Math.min(1, noseOffY * 2.0)));
+    }}
+
+    const ipd = Math.sqrt(
+      Math.pow(rightEyeOuter.x - leftEyeOuter.x, 2) +
+      Math.pow(rightEyeOuter.y - leftEyeOuter.y, 2)
+    );
+    const refIPD = 0.12;
+    const depth = Math.max(0.3, Math.min(3.0, refIPD / Math.max(ipd, 0.01)));
+
+    return {{ yaw: yaw, pitch: pitch, depth: depth, cx: faceCenterX, cy: faceCenterY }};
+  }}
+
+  function estimateIrisGaze(lm) {{
+    const L_IRIS = [468, 469, 470, 471, 472];
+    const R_IRIS = [473, 474, 475, 476, 477];
+    const L_EYE_H = [33, 133];
+    const L_EYE_V = [159, 145];
+    const R_EYE_H = [362, 263];
+    const R_EYE_V = [386, 374];
+
+    function eyeGaze(irisIds, hIds, vIds) {{
+      let icx = 0, icy = 0;
+      for (let j = 0; j < irisIds.length; j++) {{
+        icx += lm[irisIds[j]].x;
+        icy += lm[irisIds[j]].y;
+      }}
+      icx /= irisIds.length;
+      icy /= irisIds.length;
+
+      const ecx = (lm[hIds[0]].x + lm[hIds[1]].x) / 2;
+      const ecy = (lm[vIds[0]].y + lm[vIds[1]].y) / 2;
+      const ew = Math.abs(lm[hIds[1]].x - lm[hIds[0]].x);
+      const eh = Math.abs(lm[vIds[1]].y - lm[vIds[0]].y);
+
+      if (ew < 0.005 || eh < 0.005) return {{ x: 0, y: 0, open: 0 }};
+
+      const gx = (icx - ecx) / (ew * 0.45);
+      const gy = (icy - ecy) / (eh * 0.55);
+      const openness = eh / ew;
+      return {{ x: gx, y: gy, open: openness }};
+    }}
+
+    const left = eyeGaze(L_IRIS, L_EYE_H, L_EYE_V);
+    const right = eyeGaze(R_IRIS, R_EYE_H, R_EYE_V);
+
+    const avgOpen = (left.open + right.open) / 2;
+    const wL = left.open > 0.15 ? 1 : 0;
+    const wR = right.open > 0.15 ? 1 : 0;
+    const wTotal = wL + wR;
+    if (wTotal === 0) return {{ x: 0, y: 0 }};
+
+    return {{
+      x: -((left.x * wL + right.x * wR) / wTotal),
+      y: -((left.y * wL + right.y * wR) / wTotal)
+    }};
+  }}
 
   btn.addEventListener('click', async () => {{
     if (webcamActive) {{
       webcamActive = false;
-      if (camera) camera.stop();
+      if (mpCamera) mpCamera.stop();
       video.srcObject && video.srcObject.getTracks().forEach(t => t.stop());
       video.srcObject = null;
       preview.style.display = 'none';
@@ -489,59 +577,66 @@ let webcamGazeX = 0, webcamGazeY = 0;
         if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {{
           const lm = results.multiFaceLandmarks[0];
 
-          const nose = lm[1];
-          const rawFX = -(nose.x * 2 - 1);
-          const rawFY = -(nose.y * 2 - 1);
-          smoothFX = smoothFX * 0.6 + rawFX * 0.4;
-          smoothFY = smoothFY * 0.6 + rawFY * 0.4;
-          webcamFaceX = smoothFX;
-          webcamFaceY = smoothFY;
+          const head = estimateHeadPose(lm);
+          const iris = estimateIrisGaze(lm);
 
-          const irisL = lm[468];
-          const irisR = lm[473];
-          const eyeLL = lm[33];
-          const eyeLR = lm[133];
-          const eyeRL = lm[362];
-          const eyeRR = lm[263];
-          const eyeLCx = (eyeLL.x + eyeLR.x) / 2;
-          const eyeLCy = (eyeLL.y + eyeLR.y) / 2;
-          const eyeRCx = (eyeRL.x + eyeRR.x) / 2;
-          const eyeRCy = (eyeRL.y + eyeRR.y) / 2;
-          const eyeLW = Math.abs(eyeLR.x - eyeLL.x);
-          const eyeRW = Math.abs(eyeRR.x - eyeRL.x);
+          const alpha = 0.35;
+          sm.faceX = sm.faceX * (1 - alpha) + (-(head.cx * 2 - 1)) * alpha;
+          sm.faceY = sm.faceY * (1 - alpha) + (-(head.cy * 2 - 1)) * alpha;
+          sm.headYaw = sm.headYaw * 0.6 + head.yaw * 0.4;
+          sm.headPitch = sm.headPitch * 0.6 + head.pitch * 0.4;
+          sm.depth = sm.depth * 0.8 + head.depth * 0.2;
+          sm.gazeX = sm.gazeX * 0.4 + iris.x * 0.6;
+          sm.gazeY = sm.gazeY * 0.4 + iris.y * 0.6;
 
-          let gazeX = 0, gazeY = 0;
-          if (eyeLW > 0.01 && eyeRW > 0.01) {{
-            const lGazeX = (irisL.x - eyeLCx) / (eyeLW * 0.5);
-            const lGazeY = (irisL.y - eyeLCy) / (eyeLW * 0.5);
-            const rGazeX = (irisR.x - eyeRCx) / (eyeRW * 0.5);
-            const rGazeY = (irisR.y - eyeRCy) / (eyeRW * 0.5);
-            gazeX = -((lGazeX + rGazeX) / 2);
-            gazeY = -((lGazeY + rGazeY) / 2);
-          }}
-          smoothGX = smoothGX * 0.5 + gazeX * 0.5;
-          smoothGY = smoothGY * 0.5 + gazeY * 0.5;
-          webcamGazeX = smoothGX;
-          webcamGazeY = smoothGY;
+          const headGazeX = Math.sin(sm.headYaw);
+          const headGazeY = Math.sin(sm.headPitch);
+          const combinedGazeX = headGazeX * 0.65 + sm.gazeX * 0.35;
+          const combinedGazeY = headGazeY * 0.65 + sm.gazeY * 0.35;
 
-          statusEl.textContent = 'Visage + yeux OK';
+          const wallW = (COLS - 1) * SPACING_X;
+          const wallH = (ROWS - 1) * SPACING_Y;
+          const gazeRayX = sm.faceX * wallW * 0.5 + combinedGazeX * wallW * 0.8;
+          const gazeRayY = sm.faceY * wallH * 0.4 + combinedGazeY * wallH * 0.6;
+
+          sm.gazePointX = sm.gazePointX * 0.5 + gazeRayX * 0.5;
+          sm.gazePointY = sm.gazePointY * 0.5 + gazeRayY * 0.5;
+
+          webcamFaceX = sm.faceX;
+          webcamFaceY = sm.faceY;
+          webcamGazeX = sm.gazeX;
+          webcamGazeY = sm.gazeY;
+          webcamHeadYaw = sm.headYaw;
+          webcamHeadPitch = sm.headPitch;
+          webcamDepth = sm.depth;
+          webcamGazePointX = sm.gazePointX;
+          webcamGazePointY = sm.gazePointY;
+
+          statusEl.textContent = 'Tracking OK';
           statusEl.style.color = '#4ade80';
 
-          const nx = (1 - nose.x) * 160;
-          const ny = nose.y * 120;
-          previewCtx.beginPath();
-          previewCtx.arc(nx, ny, 6, 0, Math.PI * 2);
+          const nx = (1 - head.cx) * 160;
+          const ny = head.cy * 120;
           previewCtx.strokeStyle = '#4ade80';
           previewCtx.lineWidth = 2;
+          previewCtx.beginPath();
+          previewCtx.arc(nx, ny, 6, 0, Math.PI * 2);
           previewCtx.stroke();
 
-          const ilx = (1 - irisL.x) * 160;
-          const ily = irisL.y * 120;
-          const irx = (1 - irisR.x) * 160;
-          const iry = irisR.y * 120;
+          const irisLc = lm[468];
+          const irisRc = lm[473];
           previewCtx.fillStyle = '#3b82f6';
-          previewCtx.beginPath(); previewCtx.arc(ilx, ily, 3, 0, Math.PI * 2); previewCtx.fill();
-          previewCtx.beginPath(); previewCtx.arc(irx, iry, 3, 0, Math.PI * 2); previewCtx.fill();
+          previewCtx.beginPath(); previewCtx.arc((1-irisLc.x)*160, irisLc.y*120, 3, 0, Math.PI*2); previewCtx.fill();
+          previewCtx.beginPath(); previewCtx.arc((1-irisRc.x)*160, irisRc.y*120, 3, 0, Math.PI*2); previewCtx.fill();
+
+          const gpx = (1 - (sm.gazePointX / wallW + 0.5)) * 160;
+          const gpy = (0.5 - sm.gazePointY / wallH) * 120;
+          previewCtx.fillStyle = '#f43f5e';
+          previewCtx.beginPath(); previewCtx.arc(
+            Math.max(2, Math.min(158, gpx)),
+            Math.max(2, Math.min(118, gpy)),
+            4, 0, Math.PI * 2
+          ); previewCtx.fill();
 
         }} else {{
           statusEl.textContent = 'Pas de visage';
@@ -550,19 +645,21 @@ let webcamGazeX = 0, webcamGazeY = 0;
           webcamFaceY *= 0.95;
           webcamGazeX *= 0.9;
           webcamGazeY *= 0.9;
+          webcamGazePointX *= 0.95;
+          webcamGazePointY *= 0.95;
         }}
       }});
 
       await faceMesh.initialize();
 
-      camera = new Camera(video, {{
+      mpCamera = new Camera(video, {{
         onFrame: async () => {{
           if (webcamActive) await faceMesh.send({{ image: video }});
         }},
         width: 320,
         height: 240
       }});
-      await camera.start();
+      await mpCamera.start();
       webcamActive = true;
       btn.textContent = 'Couper webcam';
       btn.style.borderColor = '#4ade80';
@@ -1441,20 +1538,18 @@ loader.parse(modelBuffer, '', (gltf) => {{
         }};
         const gz = info._gaze;
 
-        // Raw gaze target — each face looks AT the user from its own position
+        // Raw gaze target — each face converges on the estimated gaze point
         let rawGX = 0, rawGY = 0;
         if (!isActive && speakerPos) {{
           rawGX = (speakerPos.x - baseX) * 0.3;
           rawGY = (speakerPos.y - baseY) * 0.25;
         }} else if (webcamActive) {{
-          const wallW = (COLS - 1) * SPACING_X;
-          const wallH = (ROWS - 1) * SPACING_Y;
-          const userWorldX = webcamFaceX * wallW * 0.6;
-          const userWorldY = webcamFaceY * wallH * 0.5;
-          const lookDirX = (userWorldX - baseX);
-          const lookDirY = (userWorldY - baseY);
-          rawGX = lookDirX * 0.25 + webcamGazeX * 0.8;
-          rawGY = lookDirY * 0.2 + webcamGazeY * 0.6;
+          const dx = webcamGazePointX - baseX;
+          const dy = webcamGazePointY - baseY;
+          const dist = Math.sqrt(dx * dx + dy * dy) + 0.001;
+          const scale = Math.min(1.0, 0.35 + dist * 0.08) / webcamDepth;
+          rawGX = dx * scale;
+          rawGY = dy * scale * 0.8;
         }} else {{
           rawGX = (mouseWorld.x - baseX) * 0.4;
           rawGY = (mouseWorld.y - baseY) * 0.35;
@@ -1462,10 +1557,11 @@ loader.parse(modelBuffer, '', (gltf) => {{
         rawGX = Math.max(-1, Math.min(1, rawGX));
         rawGY = Math.max(-1, Math.min(1, rawGY));
 
-        // Fixation micro-saccades (tiny jitters while holding gaze)
+        // Fixation micro-saccades (smaller when webcam provides natural noise)
+        const jitterScale = webcamActive ? 0.3 : 1.0;
         if (t >= gz.saccadeNext) {{
-          gz.saccadeJitterX = (Math.random() - 0.5) * 0.05;
-          gz.saccadeJitterY = (Math.random() - 0.5) * 0.03;
+          gz.saccadeJitterX = (Math.random() - 0.5) * 0.05 * jitterScale;
+          gz.saccadeJitterY = (Math.random() - 0.5) * 0.03 * jitterScale;
           gz.saccadeNext = t + 0.15 + Math.random() * 0.8;
         }}
 
@@ -1473,15 +1569,20 @@ loader.parse(modelBuffer, '', (gltf) => {{
         const shiftX = rawGX - gz.lastTargetX;
         const shiftY = rawGY - gz.lastTargetY;
         const shiftDist = Math.sqrt(shiftX * shiftX + shiftY * shiftY);
-        if (shiftDist > 0.15) {{
+        const shiftThreshold = webcamActive ? 0.08 : 0.15;
+        if (shiftDist > shiftThreshold) {{
           gz.settled = false;
           gz.lastTargetX = rawGX;
           gz.lastTargetY = rawGY;
         }}
 
-        // Saccadic speed: fast jump then slow settle
-        const eyeSpeed = gz.settled ? 0.08 : 0.35;
-        const headSpeed = gz.settled ? 0.04 : 0.06;
+        // Saccadic speed: faster tracking when webcam is active
+        const eyeSpeed = gz.settled
+          ? (webcamActive ? 0.14 : 0.08)
+          : (webcamActive ? 0.5 : 0.35);
+        const headSpeed = gz.settled
+          ? (webcamActive ? 0.07 : 0.04)
+          : (webcamActive ? 0.1 : 0.06);
 
         // Check if eyes have arrived (mark settled)
         const errX = rawGX - gz.eyeX;
@@ -1544,11 +1645,13 @@ loader.parse(modelBuffer, '', (gltf) => {{
 
         // ── Sync iris shader with eye gaze ──
         if (info.eyeShaderMeshes) {{
+          const irisAmp = webcamActive ? 0.4 : 0.3;
+          const irisLerp = webcamActive ? 0.22 : 0.15;
           for (const eyeMesh of info.eyeShaderMeshes) {{
             if (eyeMesh.material.uniforms && eyeMesh.material.uniforms.gazeOffset) {{
               const u = eyeMesh.material.uniforms.gazeOffset.value;
-              u.x = lerp(u.x, -clampedEyeX * 0.3, 0.15);
-              u.y = lerp(u.y, -clampedEyeY * 0.25, 0.15);
+              u.x = lerp(u.x, -clampedEyeX * irisAmp, irisLerp);
+              u.y = lerp(u.y, -clampedEyeY * irisAmp * 0.85, irisLerp);
             }}
           }}
         }}
@@ -1633,17 +1736,14 @@ loader.parse(modelBuffer, '', (gltf) => {{
         group.rotation.x = lerp(group.rotation.x, Math.atan2(-dy, 10) * 0.25, 0.03);
         faceLights[i].intensity = lerp(faceLights[i].intensity, 0.2, 0.03);
       }} else if (webcamActive) {{
-        // Head turns toward user from this face's own position
-        const wallW = (COLS - 1) * SPACING_X;
-        const wallH = (ROWS - 1) * SPACING_Y;
-        const userWX = webcamFaceX * wallW * 0.6;
-        const userWY = webcamFaceY * wallH * 0.5;
-        const lookX = userWX - baseX;
-        const lookY = userWY - baseY;
-        const headRotY = Math.atan2(lookX, 5) * 0.6 + Math.sin(t * 0.3 + i * 0.8) * 0.01;
-        const headRotX = Math.atan2(-lookY, 5) * 0.35 + Math.sin(t * 0.4 + i * 1.2) * 0.01;
-        group.rotation.y = lerp(group.rotation.y, headRotY, 0.08);
-        group.rotation.x = lerp(group.rotation.x, headRotX, 0.08);
+        // Head converges toward gaze point from this face's position
+        const lookX = webcamGazePointX - baseX;
+        const lookY = webcamGazePointY - baseY;
+        const viewDist = 4.0 / webcamDepth;
+        const headRotY = Math.atan2(lookX, viewDist) * 0.7 + Math.sin(t * 0.3 + i * 0.8) * 0.008;
+        const headRotX = Math.atan2(-lookY, viewDist) * 0.4 + Math.sin(t * 0.4 + i * 1.2) * 0.006;
+        group.rotation.y = lerp(group.rotation.y, headRotY, 0.1);
+        group.rotation.x = lerp(group.rotation.x, headRotX, 0.1);
         faceLights[i].intensity = lerp(faceLights[i].intensity, 0.7, 0.03);
       }} else {{
         const headRotY = gz2.headX * 0.4 + Math.sin(t * 0.3 + i * 0.8) * 0.02;
