@@ -29,41 +29,40 @@ DIM_META = {
                       'morphPreset': {'jawForward': 0.7, 'cheekPuff': 0.6,
                                       'mouthSmile_L': 0.5, 'mouthSmile_R': 0.5,
                                       'browOuterUp_L': 0.45, 'browOuterUp_R': 0.45,
-                                      'cheekSquint_L': 0.4, 'cheekSquint_R': 0.4}},
+                                      'eyeWide_L': 0.7, 'eyeWide_R': 0.7}},
     'empathie':      {'label': 'Empathie',      'color': '#3498db',
                       'skin': '#f5d6ba', 'eyeColor': '#4a7c59', 'hairColor': '#c4873a',
                       'hairStyle': 'curly_long', 'roughness': 0.50, 'scale': 0.92,
                       'morphPreset': {'browInnerUp': 0.8, 'mouthPucker': 0.3,
-                                      'cheekSquint_L': 0.5, 'cheekSquint_R': 0.5,
                                       'mouthSmile_L': 0.3, 'mouthSmile_R': 0.3,
-                                      'eyeSquint_L': 0.4, 'eyeSquint_R': 0.4}},
+                                      'eyeWide_L': 0.6, 'eyeWide_R': 0.6}},
     'urgence':       {'label': 'Urgence',       'color': '#e74c3c',
                       'skin': '#8d5524', 'eyeColor': '#2c1810', 'hairColor': '#0a0a0a',
                       'hairStyle': 'buzzcut', 'roughness': 0.60, 'scale': 1.08,
                       'morphPreset': {'jawForward': 0.85, 'browDown_L': 0.7, 'browDown_R': 0.7,
                                       'mouthStretch_L': 0.45, 'mouthStretch_R': 0.45,
                                       'noseSneer_L': 0.5, 'noseSneer_R': 0.5,
-                                      'eyeWide_L': 0.5, 'eyeWide_R': 0.5}},
+                                      'eyeWide_L': 0.8, 'eyeWide_R': 0.8}},
     'chaleur':       {'label': 'Chaleur',       'color': '#f39c12',
                       'skin': '#e0ac69', 'eyeColor': '#5b4c3a', 'hairColor': '#6b3a1f',
                       'hairStyle': 'flowing', 'roughness': 0.52, 'scale': 0.95,
                       'morphPreset': {'cheekPuff': 0.65, 'mouthSmile_L': 0.6, 'mouthSmile_R': 0.6,
-                                      'cheekSquint_L': 0.55, 'cheekSquint_R': 0.55,
-                                      'browInnerUp': 0.3, 'mouthDimple_L': 0.45, 'mouthDimple_R': 0.45}},
+                                      'browInnerUp': 0.3, 'mouthDimple_L': 0.45, 'mouthDimple_R': 0.45,
+                                      'eyeWide_L': 0.6, 'eyeWide_R': 0.6}},
     'tristesse':     {'label': 'Tristesse',     'color': '#9b59b6',
                       'skin': '#f1c27d', 'eyeColor': '#2a4d6e', 'hairColor': '#2c1a0e',
                       'hairStyle': 'ponytail', 'roughness': 0.48, 'scale': 0.96,
                       'morphPreset': {'mouthFrown_L': 0.6, 'mouthFrown_R': 0.6,
                                       'browInnerUp': 0.75, 'mouthClose': 0.35,
                                       'jawOpen': 0.15, 'mouthLowerDown_L': 0.35, 'mouthLowerDown_R': 0.35,
-                                      'eyeSquint_L': 0.3, 'eyeSquint_R': 0.3}},
+                                      'eyeWide_L': 0.6, 'eyeWide_R': 0.6}},
     'espoir':        {'label': 'Espoir',        'color': '#1abc9c',
                       'skin': '#d4a76a', 'eyeColor': '#6b8e5a', 'hairColor': '#0d0d0d',
                       'hairStyle': 'afro', 'roughness': 0.54, 'scale': 1.06,
                       'morphPreset': {'mouthSmile_L': 0.5, 'mouthSmile_R': 0.5,
                                       'browOuterUp_L': 0.55, 'browOuterUp_R': 0.55,
                                       'jawForward': 0.45, 'cheekPuff': 0.35,
-                                      'eyeWide_L': 0.35, 'eyeWide_R': 0.35}},
+                                      'eyeWide_L': 0.7, 'eyeWide_R': 0.7}},
     'determination': {'label': 'Détermination', 'color': '#e67e22',
                       'skin': '#a0724a', 'eyeColor': '#3c2415', 'hairColor': '#1a0e08',
                       'hairStyle': 'cornrows', 'roughness': 0.58, 'scale': 0.91,
@@ -71,14 +70,16 @@ DIM_META = {
                                       'mouthClose': 0.55, 'jawForward': 0.8,
                                       'noseSneer_L': 0.4, 'noseSneer_R': 0.4,
                                       'mouthStretch_L': 0.3, 'mouthStretch_R': 0.3,
-                                      'mouthPress_L': 0.45, 'mouthPress_R': 0.45}},
+                                      'mouthPress_L': 0.45, 'mouthPress_R': 0.45,
+                                      'eyeWide_L': 0.7, 'eyeWide_R': 0.7}},
     'indignation':   {'label': 'Indignation',   'color': '#c0392b',
                       'skin': '#c8956c', 'eyeColor': '#4a3728', 'hairColor': '#3d2b1a',
                       'hairStyle': 'undercut', 'roughness': 0.56, 'scale': 1.01,
                       'morphPreset': {'mouthPucker': 0.5, 'browDown_L': 0.6, 'browDown_R': 0.5,
                                       'noseSneer_L': 0.55, 'noseSneer_R': 0.55,
                                       'mouthFrown_L': 0.45, 'mouthFrown_R': 0.45,
-                                      'jawForward': 0.4, 'mouthShrugLower': 0.35}},
+                                      'jawForward': 0.4, 'mouthShrugLower': 0.35,
+                                      'eyeWide_L': 0.7, 'eyeWide_R': 0.7}},
 }
 
 DIM_ORDER = ['solidarite', 'empathie', 'urgence', 'chaleur',
@@ -729,62 +730,76 @@ function applyEmotion(mesh, fp, restingInfluences) {{
     if (d['mouthFrown_R'] !== undefined) r[d['mouthFrown_R']] = -fp.mouth * 0.5;
   }}
 
-  if (fp.eyes < 0.4) {{
-    if (d['eyeSquint_L'] !== undefined) r[d['eyeSquint_L']] = (0.4 - fp.eyes) * 1.5;
-    if (d['eyeSquint_R'] !== undefined) r[d['eyeSquint_R']] = (0.4 - fp.eyes) * 1.5;
-  }} else if (fp.eyes > 0.7) {{
-    if (d['eyeWide_L'] !== undefined) r[d['eyeWide_L']] = (fp.eyes - 0.7) * 2.0;
-    if (d['eyeWide_R'] !== undefined) r[d['eyeWide_R']] = (fp.eyes - 0.7) * 2.0;
+  if (fp.eyes < 0.3) {{
+    if (d['eyeSquint_L'] !== undefined) r[d['eyeSquint_L']] = (0.3 - fp.eyes) * 0.8;
+    if (d['eyeSquint_R'] !== undefined) r[d['eyeSquint_R']] = (0.3 - fp.eyes) * 0.8;
+  }} else if (fp.eyes > 0.5) {{
+    if (d['eyeWide_L'] !== undefined) r[d['eyeWide_L']] = (fp.eyes - 0.5) * 1.5;
+    if (d['eyeWide_R'] !== undefined) r[d['eyeWide_R']] = (fp.eyes - 0.5) * 1.5;
   }}
 
   for (let i = 0; i < r.length; i++) restingInfluences[i] = r[i];
 }}
 
-// ─── Eye shader material (iris + pupil only, sclera = fully transparent) ───
-function makeEyeMaterial(irisColorHex) {{
+// ─── Eye disc material (flat circle with sclera + iris + pupil) ───
+function makeEyeDiscMaterial(irisColorHex, skinColorHex) {{
   const irisCol = new THREE.Color(irisColorHex);
+  const skinCol = new THREE.Color(skinColorHex || '#c68642');
   return new THREE.ShaderMaterial({{
     uniforms: {{
       irisColor: {{ value: irisCol }},
       gazeOffset: {{ value: new THREE.Vector2(0, 0) }},
+      skinColor: {{ value: skinCol }},
     }},
     transparent: true,
-    depthWrite: false,
+    side: THREE.DoubleSide,
     vertexShader: `
-      varying vec3 vNormal;
+      varying vec2 vUv;
       void main() {{
-        vNormal = normalize(normalMatrix * normal);
+        vUv = uv;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }}
     `,
     fragmentShader: `
       uniform vec3 irisColor;
       uniform vec2 gazeOffset;
-      varying vec3 vNormal;
+      uniform vec3 skinColor;
+      varying vec2 vUv;
 
       void main() {{
-        vec2 cg = gazeOffset * 0.5;
-        float gLen = length(cg);
-        if (gLen > 0.3) cg *= 0.3 / gLen;
-        vec3 shifted = normalize(vNormal + vec3(cg, 0.0));
-        float angle = acos(clamp(shifted.z, 0.0, 1.0));
+        vec2 center = vec2(0.5) + gazeOffset * 0.15;
+        vec2 uv = vUv - center;
+        float dist = length(uv);
 
-        float irisMask = smoothstep(0.48, 0.42, angle);
-        if (irisMask < 0.01) discard;
+        // Outer edge: soft fade
+        float outerAlpha = smoothstep(0.50, 0.42, dist);
+        if (outerAlpha < 0.01) discard;
 
-        vec3 irisCol = mix(irisColor * 0.4, irisColor * 1.4, smoothstep(0.45, 0.15, angle));
+        // Sclera — blanc pur partout
+        vec3 col = vec3(1.0);
+        // Pas de blend vers la couleur peau — tout blanc
 
-        float pupilMask = smoothstep(0.17, 0.13, angle);
-        vec3 col = mix(irisCol, vec3(0.0), pupilMask);
+        // Iris (taille naturelle)
+        float irisMask = smoothstep(0.24, 0.20, dist);
+        vec3 irisCol = mix(irisColor * 0.3, irisColor * 1.3, smoothstep(0.22, 0.08, dist));
+        col = mix(col, irisCol, irisMask);
 
-        float limbal = smoothstep(0.42, 0.44, angle) * 0.6;
-        col = mix(col, irisColor * 0.15, limbal);
+        // Limbal ring
+        float limbal = smoothstep(0.24, 0.22, dist) * smoothstep(0.19, 0.21, dist);
+        col = mix(col, irisColor * 0.15, limbal * 0.7);
 
-        col *= 0.85 + 0.15 * max(0.0, vNormal.z);
+        // Pupil
+        float pupilMask = smoothstep(0.09, 0.06, dist);
+        col = mix(col, vec3(0.02), pupilMask);
 
-        float alpha = irisMask;
+        // Specular highlight
+        float spec = smoothstep(0.035, 0.0, length(uv - vec2(0.05, 0.05)));
+        col = mix(col, vec3(1.0), spec * 0.35);
 
-        gl_FragColor = vec4(col, alpha);
+        // Subtle shading
+        col *= 0.9 + 0.1 * (1.0 - dist * 2.0);
+
+        gl_FragColor = vec4(col, outerAlpha);
       }}
     `,
   }});
@@ -1310,7 +1325,7 @@ loader.parse(modelBuffer, '', (gltf) => {{
         const isTeeth = name.includes('teeth') || name.includes('tooth');
 
         if (isEyeball) {{
-          child.material = makeEyeMaterial(data.eyeColor || '#3b2f1e');
+          child.visible = false;
           meshInfo.eyeShaderMeshes.push(child);
         }} else if (isTeeth) {{
           child.material.emissive = color.clone();
@@ -1349,6 +1364,73 @@ loader.parse(modelBuffer, '', (gltf) => {{
     }});
 
     group.add(clone);
+
+    // Add flat eye discs positioned at the eye socket openings
+    const eyeDiscGeo = new THREE.CircleGeometry(0.105, 32);
+    meshInfo.eyeDiscs = [];
+    for (const eyeMesh of meshInfo.eyes) {{
+      const worldPos = new THREE.Vector3();
+      eyeMesh.getWorldPosition(worldPos);
+      clone.worldToLocal(worldPos);
+      const eyeDisc = new THREE.Mesh(
+        eyeDiscGeo,
+        makeEyeDiscMaterial(data.eyeColor || '#3b2f1e', data.skin || '#c68642')
+      );
+      eyeDisc.position.copy(worldPos);
+      eyeDisc.position.z += 0.13;
+      eyeDisc.renderOrder = 1;
+      clone.add(eyeDisc);
+      meshInfo.eyeDiscs.push(eyeDisc);
+      meshInfo.eyeShaderMeshes.push(eyeDisc);
+    }}
+
+    // Add eyebrows and eyelashes around eye discs
+    const browColor = new THREE.Color(data.hairColor || '#1a1209');
+    const lashColor = browColor.clone().multiplyScalar(0.7);
+    for (const disc of meshInfo.eyeDiscs) {{
+      const ep = disc.position;
+      const isLeft = ep.x > 0;
+      const side = isLeft ? 1 : -1;
+
+      // ── Eyebrow (thick arc above eye) ──
+      const browPts = [];
+      for (let t = 0; t <= 1; t += 0.05) {{
+        const x = (t - 0.5) * 0.22 * side;
+        const arch = Math.sin(t * Math.PI) * 0.04 + (isLeft ? t : 1 - t) * 0.015;
+        browPts.push(new THREE.Vector3(ep.x + x, ep.y + 0.11 + arch, ep.z + 0.02));
+      }}
+      const browCurve = new THREE.CatmullRomCurve3(browPts);
+      const browTube = new THREE.TubeGeometry(browCurve, 16, 0.012, 5, false);
+      const browMesh = new THREE.Mesh(browTube, new THREE.MeshStandardMaterial({{
+        color: browColor, roughness: 0.9, metalness: 0.0
+      }}));
+      browMesh.renderOrder = 2;
+      clone.add(browMesh);
+
+      // ── Upper eyelashes (thin lines along top of eye disc) ──
+      const lashGroup = new THREE.Group();
+      const lashCount = 8;
+      for (let i = 0; i < lashCount; i++) {{
+        const t = (i + 0.5) / lashCount;
+        const angle = (t - 0.5) * 2.8 + Math.PI * 0.5;
+        const lx = ep.x + Math.cos(angle) * 0.095 * side;
+        const ly = ep.y + Math.sin(angle) * 0.095;
+        const tipX = lx + Math.cos(angle) * 0.025 * side;
+        const tipY = ly + Math.sin(angle) * 0.025 + 0.008;
+        const lashPts = [
+          new THREE.Vector3(lx, ly, ep.z + 0.02),
+          new THREE.Vector3(tipX, tipY, ep.z + 0.015),
+        ];
+        const lashCurve = new THREE.CatmullRomCurve3(lashPts);
+        const lashTube = new THREE.TubeGeometry(lashCurve, 4, 0.004, 3, false);
+        const lashMesh = new THREE.Mesh(lashTube, new THREE.MeshStandardMaterial({{
+          color: lashColor, roughness: 0.8
+        }}));
+        lashGroup.add(lashMesh);
+      }}
+      lashGroup.renderOrder = 2;
+      clone.add(lashGroup);
+    }}
 
     // Add hair — compute position from actual head geometry
     if (meshInfo.head) {{
