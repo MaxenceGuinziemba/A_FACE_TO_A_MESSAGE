@@ -535,8 +535,8 @@ let webcamGazePointX = 0, webcamGazePointY = 0;
     if (wTotal === 0) return {{ x: 0, y: 0 }};
 
     return {{
-      x: (left.x * wL + right.x * wR) / wTotal,
-      y: -(left.y * wL + right.y * wR) / wTotal
+      x: -((left.x * wL + right.x * wR) / wTotal),
+      y: -((left.y * wL + right.y * wR) / wTotal)
     }};
   }}
 
@@ -581,7 +581,7 @@ let webcamGazePointX = 0, webcamGazePointY = 0;
           const iris = estimateIrisGaze(lm);
 
           const alpha = 0.35;
-          sm.faceX = sm.faceX * (1 - alpha) + (head.cx * 2 - 1) * alpha;
+          sm.faceX = sm.faceX * (1 - alpha) + (-(head.cx * 2 - 1)) * alpha;
           sm.faceY = sm.faceY * (1 - alpha) + (-(head.cy * 2 - 1)) * alpha;
           sm.headYaw = sm.headYaw * 0.6 + head.yaw * 0.4;
           sm.headPitch = sm.headPitch * 0.6 + head.pitch * 0.4;
@@ -740,7 +740,7 @@ function applyEmotion(mesh, fp, restingInfluences) {{
   for (let i = 0; i < r.length; i++) restingInfluences[i] = r[i];
 }}
 
-// ─── Eye shader material (clean iris + pupil on white sclera) ───
+// ─── Eye shader material (iris + pupil, sclera fades to transparent at edges) ───
 function makeEyeMaterial(irisColorHex) {{
   const irisCol = new THREE.Color(irisColorHex);
   return new THREE.ShaderMaterial({{
@@ -748,6 +748,8 @@ function makeEyeMaterial(irisColorHex) {{
       irisColor: {{ value: irisCol }},
       gazeOffset: {{ value: new THREE.Vector2(0, 0) }},
     }},
+    transparent: true,
+    depthWrite: true,
     vertexShader: `
       varying vec3 vNormal;
       void main() {{
@@ -778,7 +780,9 @@ function makeEyeMaterial(irisColorHex) {{
 
         col *= 0.85 + 0.15 * max(0.0, vNormal.z);
 
-        gl_FragColor = vec4(col, 1.0);
+        float alpha = smoothstep(1.1, 0.55, angle);
+
+        gl_FragColor = vec4(col, alpha);
       }}
     `,
   }});
