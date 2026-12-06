@@ -477,12 +477,12 @@ let webcamGazePointX = 0, webcamGazePointY = 0;
     let yaw = 0, pitch = 0;
     if (faceW > 0.01) {{
       const noseOffX = (noseTip.x - faceCenterX) / faceW;
-      yaw = Math.asin(Math.max(-1, Math.min(1, noseOffX * 2.5)));
+      yaw = -Math.asin(Math.max(-1, Math.min(1, noseOffX * 2.5)));
     }}
     if (faceH > 0.01) {{
       const verticalCenter = (foreheadL.y + foreheadR.y) / 2 + faceH * 0.38;
       const noseOffY = (noseTip.y - verticalCenter) / faceH;
-      pitch = Math.asin(Math.max(-1, Math.min(1, noseOffY * 2.0)));
+      pitch = -Math.asin(Math.max(-1, Math.min(1, noseOffY * 2.0)));
     }}
 
     const ipd = Math.sqrt(
@@ -535,8 +535,8 @@ let webcamGazePointX = 0, webcamGazePointY = 0;
     if (wTotal === 0) return {{ x: 0, y: 0 }};
 
     return {{
-      x: -((left.x * wL + right.x * wR) / wTotal),
-      y: -((left.y * wL + right.y * wR) / wTotal)
+      x: (left.x * wL + right.x * wR) / wTotal,
+      y: -(left.y * wL + right.y * wR) / wTotal
     }};
   }}
 
@@ -581,7 +581,7 @@ let webcamGazePointX = 0, webcamGazePointY = 0;
           const iris = estimateIrisGaze(lm);
 
           const alpha = 0.35;
-          sm.faceX = sm.faceX * (1 - alpha) + (-(head.cx * 2 - 1)) * alpha;
+          sm.faceX = sm.faceX * (1 - alpha) + (head.cx * 2 - 1) * alpha;
           sm.faceY = sm.faceY * (1 - alpha) + (-(head.cy * 2 - 1)) * alpha;
           sm.headYaw = sm.headYaw * 0.6 + head.yaw * 0.4;
           sm.headPitch = sm.headPitch * 0.6 + head.pitch * 0.4;
@@ -1645,8 +1645,8 @@ loader.parse(modelBuffer, '', (gltf) => {{
 
         // ── Sync iris shader with eye gaze ──
         if (info.eyeShaderMeshes) {{
-          const irisAmp = webcamActive ? 0.4 : 0.3;
-          const irisLerp = webcamActive ? 0.22 : 0.15;
+          const irisAmp = 0.2;
+          const irisLerp = 0.18;
           for (const eyeMesh of info.eyeShaderMeshes) {{
             if (eyeMesh.material.uniforms && eyeMesh.material.uniforms.gazeOffset) {{
               const u = eyeMesh.material.uniforms.gazeOffset.value;
