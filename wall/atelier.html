@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Atelier : planche de sculptures</title>
+<style>html,body{margin:0;height:100%;background:#0b0e10;overflow:hidden}canvas{width:100%;height:100%;display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Outil de travail : ?n=8&seed=a&emotion=tristesse&viseme=aa&sleep=1&zoom=2&yaw=.4
+import * as THREE from 'three';
+import { loadSculpture } from './js/sculpture.js';
+import { Bust } from './js/bust.js';
+import { createStage, fitStage } from './js/stage.js';
+import { VISEMES } from './js/expression.js';
+const q = new URLSearchParams(location.search);
+const stage = createStage(document.getElementById('c'), { shadows: true, shadowSize: 4096 });
+const sculpture = await loadSculpture('./assets/bust.bin');
+const layout = fitStage(stage, innerWidth, innerHeight, 1);
+const zoom = +(q.get('zoom') || 1);
+if (zoom > 1) { stage.camera.zoom = zoom; stage.camera.updateProjectionMatrix(); }
+const slots = layout.slots.slice(0, +(q.get('n') || 99));
+const busts = slots.map((s, i) => {
+  const b = new Bust(sculpture, i, q.get('age') || ['trentaine', 'cinquantaine'][i % 2]);
+  b.slot.set(s.x, s.y, s.z);
+  if (q.has('close')) b.slot.set((i - (slots.length - 1) / 2) * .3, 0, 0);
+  b.become({ id: (q.get('seed') || 's') + i, voice_gender: q.get('voice') || (i % 2 ? 'male' : 'female') }, true);
+  b.goal.awake = q.has('sleep') ? 0 : 1; b.goal.presence = 1; b.goal.warmth = +(q.get('warmth') || .35);
+  if (q.has('bald')) Object.values(b.hair).forEach(m => m.visible = false);
+  stage.scene.add(b.group); return b;
+});
+const look = new THREE.Vector3(+(q.get('lx') || 0), +(q.get('ly') || 0), 2.2);
+const face = { scores: q.get('emotion') ? { [q.get('emotion')]: 1 } : {}, strength: 1, mouth: q.get('viseme') ? VISEMES[q.get('viseme')] : null };
+for (let k = 0; k < 90; k++) busts.forEach(b => { b.lookAt(look); b.update(1 / 30, face); b.blinkAt = -1; b.nextBlink = 1e9; });
+if (q.has('yaw')) busts.forEach(b => { b.group.rotation.y = +q.get('yaw'); });
+stage.renderer.render(stage.scene, stage.camera);
+window.ready = true;
+</script></body></html>

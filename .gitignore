@@ -111,3 +111,9 @@ data/audio/full/*.mp3
 # OS files
 Thumbs.db
 .DS_Store
+
+# Mur : contenu tiré des témoignages, jamais publié
+data/wall/
+wall/content/
+# MediaPipe (31 Mo) : python -m src.wall vendor
+wall/vendor/mediapipe/

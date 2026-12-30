@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' data: blob:">
+<title>A Face to a Message</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="vendor/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/wall.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body data-state="loading">
+<canvas id="scene" aria-label="Un chœur de bustes en argile. Flèches pour choisir un visage, Entrée pour l'écouter, Échap pour arrêter."></canvas>
+
+<p id="caption" aria-hidden="true"></p>
+<p id="hint">Touchez un visage, il vous parlera.</p>
+<p id="status" role="status"></p>
+<p id="eye"></p>
+<pre id="debug" hidden></pre>
+
+<dialog id="enter" aria-labelledby="title">
+  <h1 id="title">A Face to a Message</h1>
+  <p class="intro">À partir de 2015, des milliers de personnes ont proposé d’accueillir des réfugiés chez elles. Voici leurs mots.</p>
+  <div class="actions">
+    <button id="with-camera" type="button">Entrer avec la caméra</button>
+    <button id="without-camera" type="button" class="quiet">Entrer sans caméra</button>
+  </div>
+  <p class="note">La caméra permet aux visages de vous suivre du regard. L’image reste sur cet appareil et n’est pas enregistrée. Les voix sont synthétiques, les visages sont imaginés.</p>
+</dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -200,14 +200,19 @@ function buildFaces(onReady) {
         }
       });
 
-      // Scalp hair from GLB — detect and color
+      // Hair from GLB — show only the style matching this face
+      const wantedStyle = 'hair_' + (data.hairStyle || 0);
       clone.traverse((child) => {
         if (!child.isMesh) return;
         const n = (child.name || '').toLowerCase();
-        if (n.includes('scalphair')) {
-          child.material = new THREE.MeshStandardMaterial({ color: browColor, roughness: 0.78, metalness: 0.03, depthWrite: true });
-          child.renderOrder = 1;
-          meshInfo.hairMesh = child;
+        if (n.startsWith('hair_')) {
+          if (n === wantedStyle) {
+            child.material = new THREE.MeshStandardMaterial({ color: browColor, roughness: 0.78, metalness: 0.03, depthWrite: true });
+            child.renderOrder = 1;
+            meshInfo.hairMesh = child;
+          } else {
+            child.visible = false;
+          }
         }
       });
 

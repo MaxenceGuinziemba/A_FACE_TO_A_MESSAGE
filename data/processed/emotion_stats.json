@@ -2,37 +2,37 @@
   "sentiment_analysis": "Not produced: previous generic Twitter model was unreliable on this corpus.",
   "emotion_method": "Heuristic French context lexicon; requires human validation.",
   "dominant_dimensions": {
-    "non_determinee": 4111,
-    "chaleur": 1971,
-    "solidarite": 1167,
-    "empathie": 555,
-    "espoir": 349,
-    "urgence": 301,
-    "tristesse": 162,
-    "determination": 62,
-    "indignation": 29
+    "non_determinee": 3530,
+    "solidarite": 1839,
+    "chaleur": 1720,
+    "empathie": 734,
+    "urgence": 271,
+    "espoir": 271,
+    "tristesse": 204,
+    "determination": 106,
+    "indignation": 32
   },
-  "messages_without_lexical_evidence": 4111,
+  "messages_without_lexical_evidence": 3530,
   "mean_voice_params": {
-    "pitch": 0.022034408932223193,
-    "speed": 0.9754234149193188,
-    "energy": 0.53445606454806,
-    "warmth": 0.6626693839768422
+    "pitch": 0.02236658883918977,
+    "speed": 0.9751550294951387,
+    "energy": 0.5441087287619512,
+    "warmth": 0.6667148096120551
   },
   "mean_face_params": {
-    "eyebrows": 0.11226978404573659,
-    "mouth": 0.15961387986116174,
-    "eyes": 0.6231289935933,
-    "gaze": 0.6922577501436601
+    "eyebrows": 0.1179973404388048,
+    "mouth": 0.1509753675347823,
+    "eyes": 0.6353782477946567,
+    "gaze": 0.7197999053092742
   },
   "mean_dimensions": {
-    "solidarite": 0.05937505127237526,
-    "empathie": 0.037395199264959225,
-    "urgence": 0.02370123655296505,
-    "chaleur": 0.12497581346208886,
-    "tristesse": 0.020259561272539334,
-    "espoir": 0.04029489135725497,
-    "determination": 0.01178362237280349,
-    "indignation": 0.005704222656100455
+    "solidarite": 0.10056057796955925,
+    "empathie": 0.06123507632063966,
+    "urgence": 0.029669614486428547,
+    "chaleur": 0.1287459825245515,
+    "tristesse": 0.03188239347651314,
+    "espoir": 0.03993284002472012,
+    "determination": 0.022300065081735,
+    "indignation": 0.009478963286244783
   }
 }

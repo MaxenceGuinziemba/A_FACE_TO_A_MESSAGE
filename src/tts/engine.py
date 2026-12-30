@@ -1,221 +1,116 @@
-"""
-TTS Engine — Transform emotional profiles into expressive French speech.
+"""Voix : du témoignage au MP3, avec l'instant exact de chaque mot.
 
-Uses Edge TTS with subtle prosody adjustments. Sends full text in one pass
-to avoid truncation issues from sentence-by-sentence concatenation.
+Le texte part en un seul appel (pas de découpage) et la prosodie reste subtile :
+±10 Hz et ±15 % au maximum. Attention : Edge TTS envoie le texte à Microsoft.
 """
+
+from __future__ import annotations
 
 import asyncio
+import hashlib
 import re
-from pathlib import Path
+import unicodedata
 from dataclasses import dataclass
+from pathlib import Path
 
 import edge_tts
 
+from src.tts.text_prep import Token, spoken_text
 
-@dataclass
+
+@dataclass(frozen=True)
 class VoiceProfile:
     name: str
     voice_id: str
     gender: str
-    character: str
 
 
-VOICES = [
-    VoiceProfile('Vivienne', 'fr-FR-VivienneMultilingualNeural', 'female', 'warm, empathetic'),
-    VoiceProfile('Denise', 'fr-FR-DeniseNeural', 'female', 'soft, reflective'),
-    VoiceProfile('Remy', 'fr-FR-RemyMultilingualNeural', 'male', 'engaged, determined'),
-    VoiceProfile('Henri', 'fr-FR-HenriNeural', 'male', 'assertive, serious'),
-]
-
-# Dimension → preferred voice per gender
-_DIM_VOICE = {
-    'tristesse':     {'female': 'Denise',   'male': 'Henri'},
-    'indignation':   {'female': 'Denise',   'male': 'Henri'},
-    'urgence':       {'female': 'Vivienne', 'male': 'Henri'},
-    'espoir':        {'female': 'Vivienne', 'male': 'Remy'},
-    'chaleur':       {'female': 'Vivienne', 'male': 'Remy'},
-    'empathie':      {'female': 'Vivienne', 'male': 'Remy'},
-    'solidarite':    {'female': 'Vivienne', 'male': 'Remy'},
-    'determination': {'female': 'Denise',   'male': 'Henri'},
-}
+VOICES = {v.name: v for v in (
+    VoiceProfile("Vivienne", "fr-FR-VivienneMultilingualNeural", "female"),
+    VoiceProfile("Denise", "fr-FR-DeniseNeural", "female"),
+    VoiceProfile("Remy", "fr-FR-RemyMultilingualNeural", "male"),
+    VoiceProfile("Henri", "fr-FR-HenriNeural", "male"),
+)}
+_GRAVE = {"tristesse", "indignation", "determination"}
 
 
-def select_voice(
-    voice_params: dict,
-    dominant_dim: str = None,
-    speaker_gender: str = 'unknown',
-) -> VoiceProfile:
-    """Select voice based on emotion and gender guard-rail.
+def select_voice(message_id: str, dominant: str, gender: str = "unknown") -> VoiceProfile:
+    """Choix stable : le même message a toujours la même voix.
 
-    speaker_gender is a guard-rail: if 'female' detected, exclude male voices
-    (and vice-versa) to avoid obvious incoherence. If 'unknown', all voices
-    are eligible.
+    (L'ancienne version utilisait hash(), qui change à chaque lancement de Python.)
     """
-    if speaker_gender == 'female':
-        eligible = [v for v in VOICES if v.gender == 'female']
-    elif speaker_gender == 'male':
-        eligible = [v for v in VOICES if v.gender == 'male']
-    else:
-        eligible = list(VOICES)
-
-    if not eligible:
-        eligible = list(VOICES)
-
-    # For unknown gender, use a hash of voice_params to distribute voices
-    if speaker_gender == 'unknown':
-        h = hash(str(sorted(voice_params.items()))) % 2
-        gender_key = 'male' if h % 2 == 0 else 'female'
-    else:
-        gender_key = speaker_gender
-
-    if dominant_dim and dominant_dim in _DIM_VOICE:
-        name = _DIM_VOICE[dominant_dim][gender_key]
-        match = next((v for v in eligible if v.name == name), None)
-        if match:
-            return match
-
-    warmth = voice_params.get('voice_warmth', 0.5)
-    energy = voice_params.get('voice_energy', 0.5)
-    if energy > 0.6:
-        prefer = 'Henri' if gender_key == 'male' else 'Vivienne'
-    elif warmth > 0.6:
-        prefer = 'Remy' if gender_key == 'male' else 'Vivienne'
-    else:
-        prefer = 'Henri' if gender_key == 'male' else 'Denise'
-
-    match = next((v for v in eligible if v.name == prefer), None)
-    return match or eligible[0]
+    if gender not in ("female", "male"):
+        digest = hashlib.sha256(message_id.encode()).digest()
+        gender = "female" if digest[0] % 2 else "male"
+    if gender == "female":
+        return VOICES["Denise" if dominant in _GRAVE else "Vivienne"]
+    return VOICES["Henri" if dominant in _GRAVE else "Remy"]
 
 
-def _rate_str(speed: float) -> str:
-    """voice_speed [0.5, 1.5] → edge-tts rate string. Subtle: ±15% max."""
-    pct = int((speed - 1.0) * 30)  # 0.5→-15%, 1.5→+15%
-    pct = max(-15, min(15, pct))
-    return f'{pct:+d}%'
-
-
-def _pitch_str(pitch: float) -> str:
-    """voice_pitch [-1, 1] → edge-tts pitch string. Subtle: ±10Hz max."""
-    hz = int(pitch * 10)
-    hz = max(-10, min(10, hz))
-    return f'{hz:+d}Hz'
-
-
-def _volume_str(energy: float) -> str:
-    """voice_energy [0, 1] → edge-tts volume string. Subtle: ±15% max."""
-    pct = int((energy - 0.5) * 30)  # 0→-15%, 1→+15%
-    pct = max(-15, min(15, pct))
-    return f'{pct:+d}%'
-
-
-def _sanitize(text: str) -> str:
-    text = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', text)
-    text = re.sub(r'\s+', ' ', text).strip()
-    text = re.sub(r'https?://\S+', '', text)
-    text = re.sub(r'\S+@\S+\.\S+', '', text)
-    text = re.sub(r'\b\w{40,}\b', '', text)
-    text = text.strip()
-    if not text or len(text) < 3:
-        text = 'Un message.'
-    return text
-
-
-async def generate_audio(
-    text: str,
-    voice_params: dict,
-    output_path: str | Path,
-    dominant_dim: str = None,
-    voice_override: str = None,
-    speaker_gender: str = 'unknown',
-) -> dict:
-    """Generate MP3 from text with subtle emotional prosody.
-
-    Sends the full text in one call to Edge TTS — no sentence splitting,
-    no chunk concatenation. This avoids truncation and audio glitches.
-    """
-    output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
-    text = _sanitize(text)
-
-    if voice_override:
-        voice = next(
-            (v for v in VOICES if v.voice_id == voice_override or v.name == voice_override),
-            VOICES[0],
-        )
-    else:
-        voice = select_voice(voice_params, dominant_dim, speaker_gender)
-
-    pitch = voice_params.get('voice_pitch', 0.0)
-    speed = voice_params.get('voice_speed', 1.0)
-    energy = voice_params.get('voice_energy', 0.5)
-
-    rate = _rate_str(speed)
-    pitch_s = _pitch_str(pitch)
-    volume = _volume_str(energy)
-
-    for attempt in range(3):
-        try:
-            kwargs = dict(rate=rate, pitch=pitch_s, volume=volume)
-            if attempt == 2:
-                kwargs = {}
-            comm = edge_tts.Communicate(text, voice.voice_id, **kwargs)
-            await comm.save(str(output_path))
-            break
-        except edge_tts.exceptions.NoAudioReceived:
-            if attempt == 2:
-                comm = edge_tts.Communicate('Un message.', voice.voice_id)
-                await comm.save(str(output_path))
-            await asyncio.sleep(0.5)
+def prosody(params: dict[str, float]) -> dict[str, str]:
+    def bounded(value: float, limit: int) -> int:
+        return max(-limit, min(limit, round(value)))
 
     return {
-        'output_path': str(output_path),
-        'voice_name': voice.name,
-        'voice_id': voice.voice_id,
-        'voice_gender': voice.gender,
-        'dominant_dim': dominant_dim,
-        'params': voice_params,
+        "rate": f"{bounded((params['voice_speed'] - 1) * 30, 15):+d}%",
+        "pitch": f"{bounded(params['voice_pitch'] * 10, 10):+d}Hz",
+        "volume": f"{bounded((params['voice_energy'] - .5) * 30, 15):+d}%",
     }
 
 
-def generate_audio_sync(text, voice_params, output_path, **kwargs):
-    return asyncio.run(generate_audio(text, voice_params, output_path, **kwargs))
+def _letters(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return re.sub(r"[\W_]", "", "".join(c for c in decomposed if not unicodedata.combining(c)))
 
 
-async def generate_batch(
-    messages: list[dict],
-    output_dir: str | Path,
-    max_concurrent: int = 5,
-) -> list[dict]:
-    """Generate audio for multiple messages concurrently."""
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+def align(tokens: list[Token], words: list[tuple[str, float, float]]) -> list[tuple[float, float]]:
+    """Donne à chaque mot affiché son début et sa fin dans l'audio."""
+    letters, owner = "", []
+    for i, token in enumerate(tokens):
+        part = _letters(token.spoken)
+        letters += part
+        owner += [i] * len(part)
 
-    semaphore = asyncio.Semaphore(max_concurrent)
-    results = []
+    spans: list[list[float] | None] = [None] * len(tokens)
+    cursor = 0
+    for word, start, end in words:
+        part = _letters(word)
+        at = letters.find(part, cursor, cursor + len(part) + 30) if part else -1
+        if at < 0:
+            continue
+        for i in {owner[k] for k in range(at, at + len(part))}:
+            spans[i] = [min(start, spans[i][0]), max(end, spans[i][1])] if spans[i] else [start, end]
+        cursor = at + len(part)
 
-    async def process_one(msg):
-        async with semaphore:
-            out_path = output_dir / f'{msg["id"]}.mp3'
-            try:
-                result = await generate_audio(
-                    text=msg['text'],
-                    voice_params=msg['voice_params'],
-                    output_path=out_path,
-                    dominant_dim=msg.get('dominant_dim'),
-                    speaker_gender=msg.get('speaker_gender', 'unknown'),
-                )
-                result['id'] = msg['id']
-                result['status'] = 'ok'
-                return result
-            except Exception as e:
-                return {'id': msg['id'], 'status': 'error', 'error': str(e)}
-
-    tasks = [process_one(msg) for msg in messages]
-    results = await asyncio.gather(*tasks)
-    return list(results)
+    last, result = 0.0, []
+    for span in spans:  # un signe muet prend l'instant du mot précédent
+        span = span or [last, last]
+        result.append((round(span[0], 3), round(span[1], 3)))
+        last = span[1]
+    return result
 
 
-def generate_batch_sync(messages, output_dir, **kwargs):
-    return asyncio.run(generate_batch(messages, output_dir, **kwargs))
+async def synthesize(tokens: list[Token], voice: VoiceProfile, params: dict[str, float],
+                     output: Path, attempts: int = 3) -> list[tuple[str, float, float]]:
+    """Écrit le MP3 et renvoie [(mot, début, fin)] en secondes."""
+    text = spoken_text(tokens)
+    for attempt in range(1, attempts + 1):
+        audio, words = bytearray(), []
+        try:
+            stream = edge_tts.Communicate(text, voice.voice_id, boundary="WordBoundary", **prosody(params))
+            async for chunk in stream.stream():
+                if chunk["type"] == "audio":
+                    audio += chunk["data"]
+                elif chunk["type"] == "WordBoundary":
+                    start = chunk["offset"] / 1e7
+                    words.append((chunk["text"], start, start + chunk["duration"] / 1e7))
+            if not audio or not words:
+                raise RuntimeError("réponse vide")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(audio)
+            return words
+        except Exception as error:  # réseau, quota, coupure : on réessaie
+            if attempt == attempts:
+                raise RuntimeError(f"Edge TTS a échoué pour {output.stem} : {error}") from error
+            await asyncio.sleep(1.5 * attempt)
+    raise AssertionError("inatteignable")

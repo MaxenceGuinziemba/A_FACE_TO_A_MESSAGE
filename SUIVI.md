@@ -65,11 +65,11 @@ Deux techniques efficaces sur ce corpus :
 1. **Matching par racines** : la racine `accueil` matche « accueillir, accueilli, accueillant... ». Vérifié manuellement l'absence de faux positifs.
 2. **Expressions multi-mots** : « venir en aide », « ouvrir les portes », « tendre la main ».
 
-Couverture : **71.1%** des messages (au moins une dimension détectée). Les 29% restants sont des messages très courts ou factuels (« 2 chambres disponibles »), ce qui est normal.
+Couverture : **71.1%** des messages (au moins une dimension détectée). *Chiffre corrigé le 30 décembre : 59,5 %.* Les 29% restants sont des messages très courts ou factuels (« 2 chambres disponibles »), ce qui est normal.
 
 Validation croisée avec XLM-RoBERTa-large-XNLI en zero-shot sur 50 messages : concordance majoritaire avec le lexique. Le modèle prend ~4s/message, donc utilisé uniquement en validation.
 
-→ [`src/analysis/emotion_v2.py`](src/analysis/emotion_v2.py)
+→ [`src/analysis/emotion_v2.py`](archive/src/analysis/emotion_v2.py)
 
 ### Synthèse vocale : trois versions
 
@@ -107,9 +107,41 @@ La sélection se fait automatiquement selon la dimension émotionnelle dominante
 **Lip sync** : Web Audio API avec `AnalyserNode` qui capture l'amplitude en temps réel. Je mappe cette amplitude sur `jawOpen` + `mouthOpen` + des micro-expressions. Ce n'est pas un vrai lip sync phonémique (la bouche s'ouvre en rythme, sans former les syllabes), mais l'effet est convaincant.
 
 → [`data/audio/demo/wall_3d.html`](data/audio/demo/wall_3d.html)  
-→ [`scripts/build_wall_3d.py`](scripts/build_wall_3d.py)
+→ [`scripts/build_wall_3d.py`](archive/scripts/build_wall_3d.py)
 
 ![POC v4 : mur 3D avec modèle GLB FaceCap, 52 morph targets, lip sync, yeux suiveurs](docs/img/poc_wall_3d.png)
+
+---
+
+## 30 décembre 2026 : Le chœur d'argile
+
+> Entrée rédigée avec Claude, à relire et à compléter avec mes propres mots.
+
+### Le constat
+
+Le mur du 6 décembre montrait une seule tête clonée huit fois, avec une couleur de peau fixée par émotion. C'était un stéréotype involontaire, que le cadrage éthique du projet demandait d'éviter. L'ajout de cheveux ne réglait rien.
+
+### Le choix : une seule argile
+
+Des bustes sculptés, tous dans la même terre. Les traits viennent de l'identifiant du message, jamais de son émotion. Quand un témoignage se termine, l'argile devient quelqu'un d'autre. Pendant qu'une personne parle, les autres se tournent vers elle.
+
+![Le chœur sur le mur de 4 m](docs/img/mur_4m.png)
+
+### Deuxième passe sur les visages
+
+Après un premier essai : des yeux alignés, un grain de peau, des visages plus symétriques mais jamais parfaits, et deux âges (la trentaine, 50 à 60 ans). Le suivi du regard ne se voyait pas, car la tête faisait tout le mouvement. Ce sont maintenant les yeux qui partent d'abord.
+
+### Trois erreurs découvertes
+
+1. **Le chiffre de 71,1 % était faux.** La recherche par racines trouvait `don` dans « donc » et `heureu` dans « malheureusement ». Après correction, et sans le vocabulaire du logement : **59,5 %**.
+2. **Le correcteur orthographique réécrivait les témoignages** (« tweeter, retweeter » lu « tenter, retenter »). Il est supprimé : l'écran montre le texte d'origine.
+3. **Rhubarb ne recevait jamais le texte**, et son modèle est anglais. Le lip sync part maintenant de l'instant de chaque mot et des règles du français.
+
+### Ce qui reste à vérifier
+
+La fluidité et la caméra sur la vraie machine, avec de vraies personnes. Les émotions n'ont toujours pas de validation humaine.
+
+→ [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), `python -m src.wall serve`
 
 ---
 
@@ -126,19 +158,20 @@ Unity offrirait un meilleur rendu (HDRP, subsurface scattering), mais c'est un b
 ### Outils IA utilisés
 
 J'ai utilisé Claude comme assistant de programmation pour :
+- La refonte du 30 décembre : sculpture, mur, voix, sélection, tests et documentation (choix de direction : les miens)
 - La génération de code boilerplate (structure HTML, configuration Three.js)
 - Le débogage (identification du bug de normalisation)
 
 ---
 
-## État au 6 décembre 2026
+## État au 6 décembre 2026 (avant la refonte)
 
 ### Briques fonctionnelles
 
 | Brique | État | Livrable | Lien |
 |--------|------|----------|------|
 | Corpus nettoyé | ✅ | 8 707 messages en Parquet | [`01_corpus.ipynb`](notebooks/01_corpus.ipynb) |
-| Analyse émotionnelle v2 | ✅ | 71.1% couverture, 8 dimensions | [`emotion_v2.py`](src/analysis/emotion_v2.py) |
+| Analyse émotionnelle v2 | ✅ | 71.1% couverture, 8 dimensions | [`emotion_v2.py`](archive/src/analysis/emotion_v2.py) |
 | TTS v3 | ✅ | 4 voix françaises, prosodie SSML | [`engine.py`](src/tts/engine.py) |
 | Préparation texte | ✅ | Élisions, orthographe, genre | [`text_prep.py`](src/tts/text_prep.py) |
 | Player audio | ✅ | 18 démos avec lecteur HTML | [`player.html`](data/audio/demo/player.html) |
@@ -160,4 +193,4 @@ J'ai utilisé Claude comme assistant de programmation pour :
 
 ---
 
-*Dernière mise à jour : 6 décembre 2026*
+*Dernière mise à jour : 30 décembre 2026*

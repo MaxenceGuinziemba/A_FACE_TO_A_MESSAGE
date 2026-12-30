@@ -1,0 +1,109 @@
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../vendor/fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: block;
+}
+
+/* Salle de musée peu éclairée : le fond se confond avec le cadre de l'écran. */
+:root {
+  --night: #0b0e10;
+  --chalk: oklch(93% .008 85);
+  --stone: oklch(72% .010 85);
+  --unsaid: oklch(56% .012 230);
+  --ember: oklch(80% .085 62);
+  --out: cubic-bezier(.23, 1, .32, 1);
+  --edge: max(3vw, 24px);
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--night); }
+body {
+  color: var(--chalk);
+  font: 400 1rem/1.5 "Bricolage Grotesque", system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#scene {
+  display: block; width: 100vw; height: 100vh;
+  opacity: 0; transition: opacity 2.4s var(--out);
+}
+body:not([data-state="loading"], [data-state="error"]) #scene { opacity: 1; }
+
+/* Les mots de la personne, sous son visage. */
+#caption {
+  position: fixed; left: 0; bottom: 4.2vh;
+  width: max-content; max-width: min(34em, 94vw);
+  font-size: clamp(1.25rem, 3.7vh, 5rem);
+  font-weight: 460; line-height: 1.26; text-align: center; text-wrap: balance;
+  color: var(--unsaid);
+  text-shadow: 0 0 .5em var(--night), 0 0 1.2em var(--night), 0 0 .2em var(--night);
+  transform: translateX(calc(var(--x, 50vw) - 50%));
+  opacity: 0; transition: opacity .5s var(--out);
+  pointer-events: none;
+}
+#caption span { transition: color .22s var(--out); }
+#caption .said { color: var(--chalk); }
+[data-state="speaking"] #caption { opacity: 1; }
+
+#hint, #status {
+  position: fixed; bottom: 4.2vh; left: 0; right: 0;
+  text-align: center; font-size: clamp(1rem, 2.4vh, 3rem); color: var(--stone);
+  text-shadow: 0 0 .6em var(--night), 0 0 .2em var(--night);
+  pointer-events: none;
+}
+#hint { opacity: 0; transition: opacity .8s var(--out); }
+[data-state="open"].visited #hint { opacity: 1; transition-delay: 1.4s; }
+#status:not(:empty) { color: var(--chalk); }
+body:has(#status:not(:empty)) #hint { opacity: 0; transition-delay: 0s; }
+[data-state="error"] #status { bottom: 45vh; padding: 0 var(--edge); }
+[data-state="loading"]::after {
+  content: "Les visages arrivent"; position: fixed; inset: auto 0 4.2vh; text-align: center; color: var(--stone);
+}
+
+#eye {
+  position: fixed; top: 20px; right: var(--edge); display: flex; align-items: center; gap: .6em;
+  font-size: clamp(.875rem, 1.6vh, 1.1rem); color: var(--stone); pointer-events: none;
+}
+#eye:empty { display: none; }
+#eye::before { content: ""; width: .6em; height: .6em; border-radius: 50%; border: 2px solid var(--stone); }
+#eye[data-state="seen"]::before { border-color: var(--ember); background: var(--ember); }
+
+#debug {
+  position: fixed; top: 16px; left: 16px; font: 13px/1.5 ui-monospace, monospace; color: var(--stone);
+}
+
+/* Seuil */
+#enter {
+  position: fixed; inset: auto auto 0 0; margin: 0;
+  width: 100%; max-width: none; padding: 22vh var(--edge) max(4vh, 24px);
+  border: 0; color: inherit;
+  background: linear-gradient(to top, var(--night) 34%, rgb(11 14 16 / .86) 62%, transparent);
+}
+#enter:not([open]) { display: none; }
+#enter::backdrop { background: none; }
+h1 {
+  font-size: clamp(2.5rem, 9.4vh, 6rem); font-weight: 640; line-height: 1; letter-spacing: -.035em; text-wrap: balance;
+}
+.intro { max-width: 34em; margin-top: .7em; font-size: clamp(1.1rem, 2.7vh, 2rem); line-height: 1.4; text-wrap: pretty; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(20px, 3.2vh, 40px); }
+button {
+  min-height: 52px; padding: 0 1.4em; border: 0; border-radius: 6px;
+  font-family: inherit; font-size: clamp(1.0625rem, 2.2vh, 1.6rem); font-weight: 580; line-height: 1;
+  color: var(--night); background: var(--ember); cursor: pointer;
+  transition: transform .16s var(--out), background-color .16s var(--out);
+}
+button.quiet { color: var(--chalk); background: oklch(30% .012 230); }
+button:active { transform: scale(.97); }
+button:focus-visible { outline: 3px solid var(--chalk); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  button:hover { background: oklch(86% .075 66); }
+  button.quiet:hover { background: oklch(37% .014 230); }
+}
+.note { max-width: 62em; margin-top: 1.4em; font-size: clamp(.875rem, 1.7vh, 1.25rem); color: var(--stone); }
+
+@media (prefers-reduced-motion: reduce) {
+  #scene, #caption, #hint, #caption span, button { transition-duration: .01s; }
+}

@@ -312,77 +312,67 @@ def make_lower_lashes(eye_center, is_left, lash_color):
     return strands
 
 
-# ─── Generate scalp hair as shell mesh ───
-def make_scalp_hair_shell(head_obj, grp_transform, eye_center_L, eye_center_R):
-    """Create hair as a displaced shell of the upper head mesh.
-    Duplicates scalp faces, pushes them outward along normals — like game-ready hair caps.
-    """
-    import numpy as np
-
+# ─── Shared: prepare head bmesh + scalp detection ───
+def prepare_head_bmesh(head_obj, grp_transform, eye_center_L, eye_center_R):
+    """Return (bm_src, scalp_faces, head_center, bounds_dict) in grp_transform space."""
     eye_mid_y = (eye_center_L.y + eye_center_R.y) * 0.5
-    eye_mid_x = (eye_center_L.x + eye_center_R.x) * 0.5
-    eye_mid_z = (eye_center_L.z + eye_center_R.z) * 0.5
 
-    # Work on the head mesh in grp_transform local space
     head_to_grp = grp_transform.matrix_world.inverted() @ head_obj.matrix_world
-
     bm_src = bmesh.new()
     bm_src.from_mesh(head_obj.data)
     bm_src.transform(head_to_grp)
     bm_src.normal_update()
 
-    # Find bounds
     all_y = [v.co.y for v in bm_src.verts]
     all_z = [v.co.z for v in bm_src.verts]
     max_y = max(all_y)
     max_z = max(all_z)
-
-    # Natural hairline: horizontal on forehead, curves down to ears
+    min_y = min(all_y)
     max_x = max(abs(v.co.x) for v in bm_src.verts)
-    forehead_y = eye_mid_y + eye_radius_est * 4.0   # higher hairline = more forehead
-    ear_y = eye_mid_y + eye_radius_est * 0.5        # ears stay above eye level
+
+    head_center = Vector((0, (max_y + eye_mid_y) * 0.5, sum(all_z) / len(all_z)))
+
+    bounds = {
+        'eye_mid_y': eye_mid_y,
+        'max_y': max_y, 'min_y': min_y,
+        'max_z': max_z,
+        'max_x': max_x,
+        'head_center': head_center,
+    }
+    return bm_src, bounds
+
+
+def tag_scalp(bm_src, bounds, forehead_mult, ear_mult, front_z_ratio=0.4):
+    """Tag scalp vertices with a hairline curve. Returns list of scalp faces."""
+    eye_mid_y = bounds['eye_mid_y']
+    max_x = bounds['max_x']
+    max_z = bounds['max_z']
+    forehead_y = eye_mid_y + eye_radius_est * forehead_mult
+    ear_y = eye_mid_y + eye_radius_est * ear_mult
 
     def hairline_y(x):
-        """Return the minimum y for hair at position x."""
         t = abs(x) / (max_x + 0.001)
         if t < 0.3:
-            # Center forehead: horizontal line, high up
             return forehead_y
         elif t < 0.5:
-            # Temple transition: vertical drop
             blend = (t - 0.3) / 0.2
             return forehead_y - blend * (forehead_y - ear_y) * 0.5
         else:
-            # Sides to ears: gentle curve down
             blend = (t - 0.5) / 0.5
             mid_y = forehead_y - (forehead_y - ear_y) * 0.5
             return mid_y - blend * (mid_y - ear_y)
 
     for v in bm_src.verts:
-        min_y = hairline_y(v.co.x)
-        is_scalp = v.co.y > min_y
-        # Exclude face front with wider margin
-        if v.co.z > max_z * 0.4 and v.co.y < forehead_y:
+        is_scalp = v.co.y > hairline_y(v.co.x)
+        if v.co.z > max_z * front_z_ratio and v.co.y < forehead_y:
             is_scalp = False
         v.tag = is_scalp
 
-    # Collect scalp faces (all verts must be tagged)
-    scalp_faces = [f for f in bm_src.faces if all(v.tag for v in f.verts)]
-    print(f"  Scalp faces: {len(scalp_faces)} / {len(bm_src.faces)} total")
+    return [f for f in bm_src.faces if all(v.tag for v in f.verts)]
 
-    if not scalp_faces:
-        bm_src.free()
-        print("WARNING: No scalp faces found!")
-        return None
 
-    # Build new bmesh with just scalp faces, displaced outward
-    # Two layers: inner shell and outer shell for volume
-    bm_hair = bmesh.new()
-
-    head_center = Vector((0, (max_y + eye_mid_y) * 0.5, sum(all_z) / len(all_z)))
-
-    # Single tight layer flush to skull
-    shell_offset = eye_radius_est * 0.12
+def build_shell(bm_hair, scalp_faces, head_center, shell_offset):
+    """Add a displaced shell layer to bm_hair. Returns vert_map."""
     vert_map = {}
     for face in scalp_faces:
         new_verts = []
@@ -397,30 +387,27 @@ def make_scalp_hair_shell(head_obj, grp_transform, eye_center_L, eye_center_R):
             bm_hair.faces.new(new_verts)
         except ValueError:
             pass
+    return vert_map
 
-    # Add short texture strands on top of the shell for hair-like appearance
-    shell_verts_list = list(vert_map.values())
-    random.shuffle(shell_verts_list)
-    strand_count = min(600, len(shell_verts_list))
-    strand_length = eye_radius_est * 0.3
-    strand_thick = eye_radius_est * 0.02
 
-    for i in range(strand_count):
-        sv = shell_verts_list[i % len(shell_verts_list)]
+def add_texture_strands(bm_hair, vert_map, head_center, strand_count, strand_length, strand_thick, gravity_y=-0.1, tilt_amount=0.4):
+    """Add flat quad strands on top of shell for texture."""
+    shell_verts = list(vert_map.values())
+    random.shuffle(shell_verts)
+    count = min(strand_count, len(shell_verts))
+    for i in range(count):
+        sv = shell_verts[i % len(shell_verts)]
         base_pos = sv.co.copy()
-        # Direction: outward with slight random tilt
         outward = (base_pos - head_center).normalized()
         tilt = Vector((
-            (random.random() - 0.5) * 0.4,
-            (random.random() - 0.5) * 0.3 - 0.1,  # slight downward
-            (random.random() - 0.5) * 0.4
+            (random.random() - 0.5) * tilt_amount,
+            (random.random() - 0.5) * tilt_amount * 0.7 + gravity_y,
+            (random.random() - 0.5) * tilt_amount
         ))
         direction = (outward + tilt).normalized()
-
         length = strand_length * (0.5 + random.random() * 0.5)
         tip = base_pos + direction * length
 
-        # Simple flat quad strand (hair card)
         perp = direction.cross(Vector((0, 1, 0)))
         if perp.length < 0.001:
             perp = direction.cross(Vector((1, 0, 0)))
@@ -436,30 +423,111 @@ def make_scalp_hair_shell(head_obj, grp_transform, eye_center_L, eye_center_R):
         except ValueError:
             pass
 
-    bm_hair.normal_update()
 
-    # Create Blender mesh object
-    mesh = bpy.data.meshes.new("ScalpHair")
+def add_long_strands(bm_hair, vert_map, head_center, count, length_base, thickness, segments=6, gravity=-0.5, side_filter=None):
+    """Add longer curved strands (for feminine styles)."""
+    shell_verts = list(vert_map.values())
+    if side_filter == 'back':
+        shell_verts = [v for v in shell_verts if v.co.z < head_center.z]
+    elif side_filter == 'sides':
+        shell_verts = [v for v in shell_verts if abs(v.co.x) > head_center.x + 1.0]
+    random.shuffle(shell_verts)
+    count = min(count, len(shell_verts) * 3)
+
+    for i in range(count):
+        sv = shell_verts[i % len(shell_verts)]
+        base_pos = sv.co.copy()
+        outward = (base_pos - head_center).normalized()
+
+        # Build multi-segment curved strand
+        pts = [base_pos]
+        seg_len = length_base / segments * (0.7 + random.random() * 0.6)
+        cur_dir = (outward + Vector((
+            (random.random() - 0.5) * 0.3,
+            gravity * 0.3,
+            (random.random() - 0.5) * 0.3
+        ))).normalized()
+
+        for s in range(segments):
+            t = (s + 1) / segments
+            # Gravity increases along strand
+            cur_dir = (cur_dir + Vector((0, gravity * 0.15 * t, 0))).normalized()
+            # Slight wave
+            wave = math.sin(t * math.pi * 2 + random.random() * math.pi) * 0.1
+            cur_dir.x += wave * 0.05
+            pts.append(pts[-1] + cur_dir * seg_len)
+
+        # Build tube along points
+        for s in range(len(pts) - 1):
+            p0, p1 = pts[s], pts[s + 1]
+            seg_dir = (p1 - p0).normalized()
+            perp = seg_dir.cross(Vector((0, 0, 1)))
+            if perp.length < 0.001:
+                perp = seg_dir.cross(Vector((0, 1, 0)))
+            perp.normalize()
+            taper = 1.0 - (s / len(pts)) * 0.5
+            hw = thickness * taper
+
+            v0 = bm_hair.verts.new(p0 - perp * hw)
+            v1 = bm_hair.verts.new(p0 + perp * hw)
+            v2 = bm_hair.verts.new(p1 + perp * hw * 0.9)
+            v3 = bm_hair.verts.new(p1 - perp * hw * 0.9)
+            try:
+                bm_hair.faces.new([v0, v1, v2, v3])
+            except ValueError:
+                pass
+
+
+def finalize_hair_mesh(bm_hair, bm_src, name, grp_transform):
+    """Create Blender object from bmesh, parent to grp_transform."""
+    bm_hair.normal_update()
+    mesh = bpy.data.meshes.new(name)
     bm_hair.to_mesh(mesh)
     bm_hair.free()
     bm_src.free()
 
-    obj = bpy.data.objects.new("ScalpHair", mesh)
+    obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
 
-    # Material
-    mat = bpy.data.materials.new("ScalpHair_mat")
+    mat = bpy.data.materials.new(name + "_mat")
     mat.use_nodes = False
     mat.diffuse_color = (0.1, 0.07, 0.04, 1.0)
     mat.roughness = 0.78
     obj.data.materials.append(mat)
 
-    # Parent to grp_transform
     obj.parent = grp_transform
     obj.matrix_parent_inverse.identity()
 
-    print(f"  ScalpHair: {len(mesh.vertices)} verts, {len(mesh.polygons)} faces")
+    print(f"  {name}: {len(mesh.vertices)} verts, {len(mesh.polygons)} faces")
     return obj
+
+
+# ─── 6 hairstyle generators ───
+
+def make_hair_long(head_obj, grp_transform, eye_L, eye_R):
+    """Féminin: cheveux longs — shell plaqué + gros blocs tombants."""
+    bm_src, bounds = prepare_head_bmesh(head_obj, grp_transform, eye_L, eye_R)
+    scalp_faces = tag_scalp(bm_src, bounds, forehead_mult=3.5, ear_mult=-1.5)
+    bm_hair = bmesh.new()
+    hc = bounds['head_center']
+
+    # Shell plaqué au crâne
+    vm = build_shell(bm_hair, scalp_faces, hc, eye_radius_est * 0.12)
+
+    # Gros blocs de cheveux longs qui tombent tout autour (sauf le visage)
+    # Filtrer les verts : arrière + côtés seulement
+    back_side_verts = {k: v for k, v in vm.items() if v.co.z < bounds['max_z'] * 0.3}
+    if not back_side_verts:
+        back_side_verts = vm
+
+    add_long_strands(bm_hair, back_side_verts, hc,
+                     count=80,
+                     length_base=eye_radius_est * 8.0,
+                     thickness=eye_radius_est * 0.15,
+                     segments=10,
+                     gravity=-0.8)
+
+    return finalize_hair_mesh(bm_hair, bm_src, "Hair_long", grp_transform)
 
 
 # ─── Build all hair ───
@@ -487,8 +555,120 @@ all_lo = left_lo + right_lo
 lo_obj = build_hair_mesh(all_lo, "LowerLashes", lash_color)
 print(f"  Lower lashes: {len(all_lo)} strands, {len(lo_obj.data.vertices)} verts")
 
-print("\n=== Building scalp hair (shell mesh) ===")
-hair_obj = make_scalp_hair_shell(head_obj, grp_transform, eye_L, eye_R)
+# ─── Import multiple hair styles ───
+# Per-style tuning: extra_y shifts up/down, extra_z shifts front/back, scale_mult adjusts width
+HAIR_SOURCES = [
+    {"file": str(BASE / "src" / "avatar" / "Personnage" / "model-3.glb"), "filter": "hair",
+     "extra_y": 1.1, "extra_z": -6.8, "scale_mult": 1.0},
+    {"file": str(BASE / "src" / "avatar" / "cheveux " / "hair-3.glb"), "filter": None,
+     "extra_y": 1.5, "extra_z": -11.0, "scale_mult": 0.93},
+    {"file": str(BASE / "src" / "avatar" / "cheveux " / "hair.glb"), "filter": None,
+     "extra_y": 2.0, "extra_z": -2.0, "scale_mult": 1.0},
+    {"file": str(BASE / "src" / "avatar" / "cheveux " / "hair-2.glb"), "filter": None,
+     "extra_y": 2.0, "extra_z": -2.0, "scale_mult": 1.0},
+    {"file": str(BASE / "src" / "avatar" / "cheveux " / "anime_style_short_hair.glb"), "filter": None,
+     "extra_y": 3.5, "extra_z": -3.0, "scale_mult": 1.0},
+    {"file": str(BASE / "src" / "avatar" / "cheveux " / "ported_hair.glb"), "filter": "model_mesh",
+     "extra_y": 2.0, "extra_z": -5.0, "scale_mult": 1.0},
+]
+ 
+head_width = 19.03
+head_top_y = 13.85
+
+for style_idx, src in enumerate(HAIR_SOURCES):
+    if not Path(src["file"]).exists():
+        print(f"\n  SKIP style {style_idx}: {src['file']} not found")
+        continue
+
+    print(f"\n=== Importing hair style {style_idx}: {Path(src['file']).name} ===")
+
+    existing_objs = set(bpy.data.objects.keys())
+    bpy.ops.import_scene.gltf(filepath=src["file"])
+    new_objs = [bpy.data.objects[n] for n in bpy.data.objects.keys() if n not in existing_objs]
+
+    # Find mesh(es) to use
+    source_meshes = []
+    for obj in new_objs:
+        if obj.type != 'MESH':
+            continue
+        if src["filter"]:
+            if src["filter"] in obj.name.lower():
+                source_meshes.append(obj)
+        else:
+            source_meshes.append(obj)
+
+    if not source_meshes:
+        print(f"  No meshes found, skipping")
+        for obj in new_objs:
+            bpy.data.objects.remove(obj, do_unlink=True)
+        continue
+
+    for m in source_meshes:
+        print(f"  Mesh: {m.name}, {len(m.data.vertices)} verts")
+
+    # Combine into one bmesh
+    bm_combined = bmesh.new()
+    for hobj in source_meshes:
+        bm_temp = bmesh.new()
+        bm_temp.from_mesh(hobj.data)
+        bm_temp.transform(hobj.matrix_world)
+        for v in bm_temp.verts:
+            bm_combined.verts.new(v.co)
+        bm_combined.verts.ensure_lookup_table()
+        voffset = len(bm_combined.verts) - len(bm_temp.verts)
+        for f in bm_temp.faces:
+            try:
+                bm_combined.faces.new([bm_combined.verts[voffset + v.index] for v in f.verts])
+            except (ValueError, IndexError):
+                pass
+        bm_temp.free()
+
+    # Rotate Z-up → Y-up (Blender imports GLB as Z-up)
+    bm_combined.transform(Matrix.Rotation(math.radians(-90), 4, 'X'))
+
+    # Get bounds
+    all_co = [v.co for v in bm_combined.verts]
+    bx_min = min(v.x for v in all_co); bx_max = max(v.x for v in all_co)
+    by_min = min(v.y for v in all_co); by_max = max(v.y for v in all_co)
+    bz_min = min(v.z for v in all_co); bz_max = max(v.z for v in all_co)
+    hair_w = bx_max - bx_min
+    print(f"  After rotation: X[{bx_min:.3f},{bx_max:.3f}] Y[{by_min:.3f},{by_max:.3f}] Z[{bz_min:.3f},{bz_max:.3f}]")
+
+    # Scale to head width with per-style multiplier
+    sm = src.get("scale_mult", 1.0)
+    sf = (head_width / hair_w if hair_w > 0.001 else 30.0) * sm
+    bm_combined.transform(Matrix.Scale(sf, 4))
+
+    # Recalc after scale
+    all_co = [v.co for v in bm_combined.verts]
+    nx_min = min(v.x for v in all_co); nx_max = max(v.x for v in all_co)
+    ny_min = min(v.y for v in all_co); ny_max = max(v.y for v in all_co)
+    nz_min = min(v.z for v in all_co); nz_max = max(v.z for v in all_co)
+
+    # Position with per-style offsets
+    ox = -(nx_min + nx_max) / 2
+    oy = head_top_y - ny_max + src.get("extra_y", 1.0)
+    oz = -(nz_min + nz_max) / 2 + src.get("extra_z", -5.0)
+    bm_combined.transform(Matrix.Translation(Vector((ox, oy, oz))))
+
+    final_co = [v.co for v in bm_combined.verts]
+    print(f"  Final: X[{min(v.x for v in final_co):.2f},{max(v.x for v in final_co):.2f}] Y[{min(v.y for v in final_co):.2f},{max(v.y for v in final_co):.2f}] Z[{min(v.z for v in final_co):.2f},{max(v.z for v in final_co):.2f}]")
+
+    mesh_name = f"hair_{style_idx}"
+    new_mesh = bpy.data.meshes.new(mesh_name)
+    bm_combined.to_mesh(new_mesh)
+    bm_combined.free()
+
+    hair_obj = bpy.data.objects.new(mesh_name, new_mesh)
+    bpy.context.collection.objects.link(hair_obj)
+    hair_obj.parent = grp_transform
+    hair_obj.matrix_parent_inverse.identity()
+
+    print(f"  {mesh_name}: {len(new_mesh.vertices)} verts, {len(new_mesh.polygons)} faces")
+
+    # Cleanup
+    for obj in new_objs:
+        bpy.data.objects.remove(obj, do_unlink=True)
 
 # ─── Export GLB ───
 head_eval.to_mesh_clear()

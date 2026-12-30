@@ -235,6 +235,31 @@ Chaque témoignage devient un **visage sculptural** qui parle avec sa propre voi
 
 ---
 
+### 🟢 Phase 6 : Le chœur d'argile (Déc 30)
+**Objectif** : passer du prototype à une installation cohérente, hors ligne, sur portable et sur le mur 4 m × 1,15 m
+
+✅ **Réalisé** :
+- **Sculpture** : bustes modelés par script depuis MPFB (66 expressions, 23 traits d'identité, coiffures). Une seule argile, aucune couleur de peau : la couleur n'est plus associée à une émotion
+- **Mur vivant** : 17 bustes sur portable, 35 sur le mur, à parts égales entre la trentaine et 50-60 ans. Ils dorment, s'éveillent, écoutent la personne qui parle, puis l'argile devient quelqu'un d'autre
+- **Visages, deuxième passe** : grain de peau, rides, yeux symétriques et iris lisibles. Les yeux mènent le regard, la tête suit
+- **Lip sync français** : instant de chaque mot (Edge TTS) puis règles de prononciation. Remplace Rhubarb, qui n'a jamais reçu le texte à cause d'un identifiant mal découpé
+- **Sous-titres** mot à mot, avec le texte d'origine
+- **Caméra** : balayage par fenêtres, position du visiteur en mètres, connexions extérieures bloquées
+- **Sélection** : 2 167 témoignages passent le filtre de vie privée, 100 retenus, à relire
+
+🔧 **Erreurs corrigées** :
+- **Couverture émotionnelle** : 71,1 % → **59,5 %**. L'ancien chiffre comptait « donc » comme solidarité, « malheureusement » et « beaucoup » comme espoir, et le vocabulaire du logement comme chaleur
+- **Correcteur orthographique supprimé** : il réécrivait les témoignages (« tweeter, retweeter » devenait « tenter, retenter »)
+- **Voix instables** : le choix changeait à chaque lancement de Python
+- **Intonation** : les « ! » et « ? » précédés d'une espace sont bien transmis à la voix
+- **Expressions** : plus de sourire ajouté à la tristesse, plus d'yeux écarquillés
+
+📦 **Livrables** : `wall/`, `src/wall/`, `src/tts/visemes.py`, `docs/ARCHITECTURE.md`, 63 tests. Anciens prototypes dans `archive/`
+
+⚠️ **Non vérifié** : fluidité sur une vraie carte graphique, caméra avec de vrais visiteurs, émotions sans validation humaine
+
+---
+
 ## 🎨 Paramètres du système Avatar
 
 ### Voice (4 paramètres → TTS)
@@ -283,14 +308,16 @@ Exemple : **Urgence**
 - [x] Face tracking webcam POC (MediaPipe)
 - [x] Audit sécurité (XSS fixé, code mort supprimé)
 
-### 🔄 En cours
-- [ ] **Notebook 03_tts.ipynb** : génération audio par lots (8 707 messages, environ 3h)
-- [ ] **Mur 3D étendu** : passage de 8 à N visages via une grille dynamique
-### 🎯 Prochaines étapes (court terme)
-- [ ] **Modèles GLB distincts** : 8 avatars avec cheveux intégrés (Avaturn / MakeHuman) → `data/models/avatars/`
-- [ ] Tests unitaires (pytest) pour `emotion_v2`, `text_prep`, `engine`
-- [ ] Optimisation Three.js (LOD, instancing pour 100+ visages)
-- [ ] Intégrer lip sync spectral dans le tracking POC
+### ✅ Fait (Déc 30)
+- [x] Mur dynamique, bustes distincts, lip sync français, suivi du visiteur, mode exposition hors ligne
+- [x] Tests automatiques (Python et JavaScript)
+
+### 🎯 Prochaines étapes
+- [ ] Relire les 100 témoignages retenus
+- [ ] Mesurer la fluidité et la portée de la caméra sur la machine du mur
+- [ ] Annoter un échantillon pour valider les émotions
+- [ ] Expérience : même message, visages différents (question de la ressemblance)
+- [ ] Multilinguisme
 
 ### 🚀 Vision long terme
 - [ ] **Interaction visiteur** : détection de présence (OpenCV/MediaPipe)
@@ -334,7 +361,7 @@ Exemple : **Urgence**
 
 ---
 
-## 📊 Métriques du projet (Déc 4)
+## 📊 Métriques du projet (Déc 4, voir la phase 6 pour les valeurs corrigées)
 
 | Métrique | Valeur |
 |----------|--------|
@@ -377,6 +404,7 @@ Exemple : **Urgence**
 - **Dépôt GitHub** : `MaxenceGuinziemba/A_FACE_TO_A_MESSAGE`
 - **Branch principale** : `data-management` (code + données)
 - **Démos** :
+  - `python -m src.wall serve` : le mur actuel
   - `data/audio/demo/player.html` : lecteur audio à 18 cartes
   - `data/audio/demo/wall.html` : mur 2D SVG animé
   - `data/audio/demo/wall_3d.html` : mur 3D Three.js
@@ -387,4 +415,4 @@ Exemple : **Urgence**
 
 ---
 
-*Document mis à jour le 6 décembre 2026 (v6 architecture multi-modèles, suppression cheveux procéduraux) — Synthèse de suivi du projet A Face to a Message*
+*Document mis à jour le 30 décembre 2026 (phase 6, le chœur d'argile)*

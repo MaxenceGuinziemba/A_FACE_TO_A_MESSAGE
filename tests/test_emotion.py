@@ -9,6 +9,7 @@ from src.analysis.emotion import (
     compute_avatar_params,
     dominant_dimension,
     score_dimensions,
+    sentence_timeline,
 )
 
 
@@ -79,3 +80,34 @@ def test_avatar_parameters_are_bounded_and_follow_the_weighted_map():
 
 def test_lexicon_and_maps_cover_the_same_dimensions():
     assert set(LEXICON) == set(VOICE_MAP) == set(FACE_MAP)
+
+
+@pytest.mark.parametrize("text, dimension", [
+    ("Malheureusement je n'ai pas de voiture.", "espoir"),       # heureu* dans malheureusement
+    ("Donc je vous écris, dont acte.", "solidarite"),            # « don » dans donc, dont
+    ("Il y a beaucoup de place.", "espoir"),                     # « beau » dans beaucoup
+    ("Nous attendons votre réponse.", "solidarite"),             # « don » dans attendons
+    ("J'ai une chambre et un logement disponibles.", "chaleur"), # logistique, pas émotion
+])
+def test_known_false_positives_stay_out(text, dimension):
+    assert score_dimensions(text)[dimension] == 0
+
+
+def test_not_hesitating_is_an_affirmation():
+    assert score_dimensions("Je n'hésite pas à accueillir.")["chaleur"] > 0
+    assert score_dimensions("Je ne veux pas accueillir.")["chaleur"] == 0
+
+
+def test_negation_stops_at_the_clause():
+    assert score_dimensions("Je ne sais pas, mais je suis solidaire.")["solidarite"] > 0
+
+
+def test_timeline_follows_sentences_and_softens_between_them():
+    text = "C'est une tragédie. Il pleut. J'ai de l'espoir !"
+    timeline = sentence_timeline(text)
+
+    assert [text[start:end].strip() for start, end, _ in timeline] == [
+        "C'est une tragédie.", "Il pleut.", "J'ai de l'espoir !"]
+    first, second, third = (scores for *_, scores in timeline)
+    assert 0 < second["tristesse"] < first["tristesse"]
+    assert third["espoir"] > 0 and third["tristesse"] == 0

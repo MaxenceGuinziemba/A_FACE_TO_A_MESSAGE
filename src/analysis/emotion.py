@@ -1,56 +1,85 @@
+"""Indices émotionnels lexicaux, en français.
+
+Ce sont des signaux heuristiques pour animer un visage et une voix. Ils ne
+disent rien de certain sur la personne et ne doivent pas être affichés au
+public comme une vérité sur le témoignage.
+"""
+
 import re
 import unicodedata
 from collections.abc import Mapping
 
 
+# Un mot seul est cherché tel quel ; « racine* » accepte toutes ses terminaisons,
+# mais seulement en DÉBUT de mot : « heureu* » ne matche plus « malheureusement ».
+# Le vocabulaire logistique (chambre, logement, maison) est volontairement absent :
+# il décrit l'offre d'hébergement, pas une émotion.
 LEXICON = {
     "solidarite": [
-        "solidarité", "solidaire", "solidaires", "citoyen", "citoyenne",
-        "citoyens", "citoyennes", "collectif", "collective", "communauté",
-        "responsabilité", "contribuer", "engagement", "engagé", "engagée",
-        "mobiliser", "agir", "action", "faire quelque chose", "concrètement",
-        "participer", "bras ballants", "rester sans rien faire",
+        "solidarite", "solidaire*", "citoyen*", "collectif*", "collective*",
+        "responsabilite*", "contribu*", "engage*", "mobilis*", "agir", "action",
+        "participer", "participe", "benevol*", "volontaire*", "entraide*",
+        "humanitaire*", "fraternite", "fraternel*", "altruis*", "militant*",
+        "mon devoir", "notre devoir", "faire quelque chose", "concretement",
+        "bras ballants", "rester sans rien faire", "a mon echelle",
+        "a notre echelle", "tendre la main", "coup de main", "ma pierre",
+        "notre pierre", "venir en aide", "envie d'aider", "me rendre utile",
+        "nous rendre utiles", "être utile",
     ],
     "empathie": [
-        "comprendre", "comprends", "comprend", "touché", "touchée", "ému",
-        "émue", "sensible", "sensibles", "compassion", "souffrance", "douleur",
-        "difficile", "épreuve", "parcours", "imagine", "imaginer",
-        "à leur place", "humain", "humanité", "dignité", "humaniste", "prochain",
+        "comprendre", "comprend*", "compren*", "touche", "touchee", "touches",
+        "touchees", "me touche", "nous touche", "emu", "emue", "emus", "emouvant*",
+        "sensible*", "compassion", "souffr*", "douleur*", "epreuve*", "parcours",
+        "imagine*", "imaginer", "a leur place", "humain", "humaine", "humains",
+        "humanite", "humanisme", "humaniste*", "dignite", "digne*", "prochain",
+        "empathi*", "ecoute", "a l'ecoute", "bouleverse*", "concerne*",
+        "êtres humains", "comme nous",
     ],
     "urgence": [
-        "choqué", "choquée", "choc", "urgence", "urgent", "urgente",
-        "insupportable", "inacceptable", "inadmissible", "catastrophe", "crise",
-        "détresse", "immédiatement", "maintenant", "vite", "ne plus attendre",
-        "ne faut plus attendre",
+        "choque*", "choc", "urgence*", "urgent*", "insupportable*",
+        "inacceptable*", "inadmissible*", "catastroph*", "crise*", "detresse",
+        "desespoir", "desespere*", "dramatique*", "immediatement", "vite",
+        "maintenant", "ne plus attendre", "ne faut plus attendre",
+        "il est temps", "il faut agir", "tout de suite", "au plus vite",
     ],
     "chaleur": [
-        "accueil", "accueillir", "accueilli", "accueillie", "accueillons",
-        "maison", "chez nous", "chez moi", "foyer", "chambre", "partage",
-        "partager", "repas", "famille", "amitié", "convivialité", "ouvert",
-        "ouverte", "bienvenue", "chaleureux", "chaleureuse", "bienveillance",
-        "tendresse",
+        "accueil", "accueill*", "acceuil*", "partage", "partager", "partageons",
+        "partages", "repas", "amitie*", "convivial*", "bienvenue", "chaleureu*",
+        "bienveillan*", "tendresse", "hospitalite", "hospitalier*", "sourire*",
+        "souriant*", "joie", "joyeu*", "rire", "rires", "rencontre*",
+        "bras ouverts", "ouvrir notre porte", "ouvrir ma porte",
+        "ouvrir nos portes", "en famille", "chez nous", "chez moi",
+        "echange*", "echanger", "decouvrir", "enrichissant*",
     ],
     "tristesse": [
-        "triste", "tristes", "tristesse", "pleure", "pleurer", "larmes",
-        "désolé", "désolée", "malheureux", "malheureuse", "terrible", "drame",
-        "tragédie", "tragique", "mort", "mourir", "noyade", "noyé", "aylan",
-        "guerre", "bombe", "destruction", "perdu", "perdue", "déraciné",
+        "triste*", "tristesse", "pleur*", "larme*", "desole", "desolee",
+        "malheureux", "malheureuse*", "malheur*", "terrible*", "drame*",
+        "tragedie*", "tragique*", "mort", "morts", "mourir", "meurent", "noyade*",
+        "noye*", "aylan", "guerre*", "bombe*", "bombardement*", "tout perdu",
+        "perdu", "perdue", "deracine*", "exil*", "deuil", "chagrin", "misere*",
+        "solitude", "peine", "abandonne*",
     ],
     "espoir": [
-        "espoir", "espérer", "espère", "avenir", "futur", "possible", "mieux",
-        "meilleur", "chance", "opportunité", "reconstruire", "reconstruction",
-        "nouveau départ", "recommencer", "rêve", "rêver", "croire", "confiance",
-        "optimiste", "positif", "positive",
+        "espoir*", "esperer", "espere", "esperons", "esperance*", "avenir",
+        "futur", "meilleur*", "opportunite*", "reconstruire", "reconstrui*",
+        "reconstruction", "nouveau depart", "nouvelle vie", "recommencer",
+        "reve", "reves", "rever", "croire", "je crois", "nous croyons",
+        "confiance", "optimis*", "positif", "positifs", "positive*",
+        "heureux", "heureuse*", "bonheur", "une chance", "la chance",
     ],
     "determination": [
-        "décidé", "décidée", "décision", "prêt", "prête", "prêts", "volonté",
-        "résolu", "résolution", "fermement", "convaincu", "convaincue",
-        "évidemment", "sans hésiter", "absolument", "totalement",
+        "decide", "decidee", "decides", "decision", "pret", "prete", "prets",
+        "pretes", "volonte", "resolu*", "resolution", "fermement", "convaincu*",
+        "conviction*", "evidemment", "evident*", "evidence", "sans hesiter",
+        "sans hesitation", "n'hesit*", "absolument", "totalement", "bien sur",
+        "tout naturellement", "indispensable*", "determine*", "motive", "motivee",
     ],
     "indignation": [
-        "révolte", "révolté", "révoltée", "scandale", "scandaleux", "honte",
-        "honteux", "intolérable", "injuste", "injustice", "colère", "furieux",
-        "furieuse", "indigné", "indignée", "laisser faire", "abandon",
+        "revolte*", "revoltant*", "scandale*", "scandaleu*", "honte", "honteu*",
+        "intolerable*", "injuste*", "injustice*", "colere*", "furieux",
+        "furieuse*", "indigne", "indignee*", "indignation", "laisser faire",
+        "abandon", "racis*", "xenophob*", "inegalite*", "fermer les yeux",
+        "tourner le dos", "indifference",
     ],
 }
 
@@ -78,10 +107,10 @@ FACE_MAP = {
 
 NO_EVIDENCE = "non_determinee"
 
-_NEGATION_TERMS = {
-    "aucun", "aucune", "jamais", "ne", "ni", "n", "pas", "plus", "sans",
-}
-_TOKEN_PATTERN = re.compile(r"\w+")
+_NEGATIONS = {"pas", "jamais", "aucun", "aucune", "ni", "sans"}
+_TOKEN = re.compile(r"\w+")
+_CLAUSE_END = re.compile(r"[.,;:!?\n]")
+_SENTENCE = re.compile(r"[^.!?\n]+[.!?…]*", re.UNICODE)
 
 
 def _normalize(text: str) -> str:
@@ -89,20 +118,32 @@ def _normalize(text: str) -> str:
     return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
+def _compile(entry: str) -> re.Pattern[str]:
+    entry = _normalize(entry)
+    if entry.endswith("*"):
+        return re.compile(r"(?<!\w)" + re.escape(entry[:-1]) + r"\w*")
+    return re.compile(r"(?<!\w)" + re.escape(entry) + r"(?!\w)")
+
+
 _LEXICON_PATTERNS = {
-    dimension: [
-        re.compile(r"(?<!\w)" + re.escape(_normalize(keyword)) + r"(?!\w)")
-        for keyword in sorted(set(keywords), key=len, reverse=True)
-    ]
-    for dimension, keywords in LEXICON.items()
+    dimension: [_compile(entry) for entry in sorted(set(entries), key=len, reverse=True)]
+    for dimension, entries in LEXICON.items()
 }
 
 
-def _is_negated(text: str, start: int) -> bool:
-    if text.startswith(("ne plus attendre", "ne faut plus attendre"), start):
-        return False
-    preceding_tokens = _TOKEN_PATTERN.findall(text[max(0, start - 60):start])[-4:]
-    return bool(_NEGATION_TERMS.intersection(preceding_tokens))
+def _is_negated(text: str, start: int, matched: str) -> bool:
+    """Négation locale : dans la même proposition, quatre mots avant au plus."""
+    if set(_TOKEN.findall(matched)) & (_NEGATIONS | {"ne", "n"}):
+        return False  # la négation fait partie de l'expression cherchée
+    clause = _CLAUSE_END.split(text[max(0, start - 60):start])[-1]
+    before = _TOKEN.findall(clause)[-4:]
+    if any(word.startswith("hesit") for word in before):
+        return False  # « je n'hésite pas à accueillir » est une affirmation
+    if "seulement" in before or "que" in before:
+        return False  # « pas seulement… », « je ne peux pas que… »
+    return bool(_NEGATIONS.intersection(before)) or (
+        "plus" in before and bool({"ne", "n"}.intersection(before))
+    )
 
 
 def score_dimensions(text: object) -> dict[str, float]:
@@ -121,11 +162,30 @@ def score_dimensions(text: object) -> dict[str, float]:
                     span[0] < end and span[1] > start
                     for start, end in matched_spans
                 )
-                if not overlaps and not _is_negated(normalized, span[0]):
+                if not overlaps and not _is_negated(normalized, span[0], match.group()):
                     matched_spans.append(span)
         hits = len(matched_spans)
         scores[dimension] = hits / (hits + 2.0) if hits else 0.0
     return scores
+
+
+def sentence_timeline(text: str) -> list[tuple[int, int, dict[str, float]]]:
+    """Emotional profile over time: one (start, end, scores) triple per sentence.
+
+    A sentence with no evidence inherits a softened version of the previous one,
+    so the face relaxes instead of snapping back to neutral.
+    """
+    timeline: list[tuple[int, int, dict[str, float]]] = []
+    previous = {dimension: 0.0 for dimension in LEXICON}
+    for match in _SENTENCE.finditer(text):
+        if not match.group().strip():
+            continue
+        scores = score_dimensions(match.group())
+        if not any(scores.values()):
+            scores = {dimension: value * 0.5 for dimension, value in previous.items()}
+        timeline.append((match.start(), match.end(), scores))
+        previous = scores
+    return timeline
 
 
 def dominant_dimension(scores: Mapping[str, float]) -> str:
