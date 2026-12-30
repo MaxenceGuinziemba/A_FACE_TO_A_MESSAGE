@@ -95,10 +95,10 @@ outputs/
 *.wav
 *.mp4
 *.avi
-# MP3 : on exclut le bulk mais on garde les démos
+# MP3
 data/audio/full/*.mp3
-# Autoriser explicitement les démos
-!data/audio/demo/*.mp3
+
+
 
 # 3D models and large assets
 *.fbx
@@ -117,3 +117,11 @@ data/wall/
 wall/content/
 # MediaPipe (31 Mo) : python -m src.wall vendor
 wall/vendor/mediapipe/
+
+# Démos tirées de vrais témoignages : retirées de l'historique le 30/12/2026, ne jamais les remettre
+data/audio/demo/*.mp3
+data/audio/demo/*.json
+data/audio/demo/player.html
+data/audio/demo/wall.html
+data/audio/demo/wall_3d.html
+data/audio/demo/eye_test.html

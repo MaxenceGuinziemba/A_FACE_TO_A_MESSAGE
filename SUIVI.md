@@ -90,13 +90,13 @@ J'ai choisi Edge TTS (Microsoft) : gratuit, rapide, bonnes voix françaises avec
 La sélection se fait automatiquement selon la dimension émotionnelle dominante du message.
 
 → [`src/tts/engine.py`](src/tts/engine.py), [`src/tts/text_prep.py`](src/tts/text_prep.py)  
-→ Démo : [`data/audio/demo/player.html`](data/audio/demo/player.html) (lecteur interactif, 18 messages audio)
+→ Démo : `data/audio/demo/player.html` (lecteur interactif, 18 messages audio)
 
 ### Premiers visages animés
 
 **MVP en SVG** : mur de 8 visages 2D interactifs. Cercles + formes géométriques basiques. L'intérêt : valider le concept (clic → parle) avant de passer au 3D.
 
-→ [`data/audio/demo/wall.html`](data/audio/demo/wall.html)
+→ `data/audio/demo/wall.html`
 
 ![POC v1 : mur de 8 visages SVG interactifs, chaque émotion a sa couleur](docs/img/poc_wall_svg.png)
 
@@ -106,7 +106,7 @@ La sélection se fait automatiquement selon la dimension émotionnelle dominante
 
 **Lip sync** : Web Audio API avec `AnalyserNode` qui capture l'amplitude en temps réel. Je mappe cette amplitude sur `jawOpen` + `mouthOpen` + des micro-expressions. Ce n'est pas un vrai lip sync phonémique (la bouche s'ouvre en rythme, sans former les syllabes), mais l'effet est convaincant.
 
-→ [`data/audio/demo/wall_3d.html`](data/audio/demo/wall_3d.html)  
+→ `data/audio/demo/wall_3d.html`  
 → [`scripts/build_wall_3d.py`](archive/scripts/build_wall_3d.py)
 
 ![POC v4 : mur 3D avec modèle GLB FaceCap, 52 morph targets, lip sync, yeux suiveurs](docs/img/poc_wall_3d.png)
@@ -174,9 +174,9 @@ J'ai utilisé Claude comme assistant de programmation pour :
 | Analyse émotionnelle v2 | ✅ | 71.1% couverture, 8 dimensions | [`emotion_v2.py`](archive/src/analysis/emotion_v2.py) |
 | TTS v3 | ✅ | 4 voix françaises, prosodie SSML | [`engine.py`](src/tts/engine.py) |
 | Préparation texte | ✅ | Élisions, orthographe, genre | [`text_prep.py`](src/tts/text_prep.py) |
-| Player audio | ✅ | 18 démos avec lecteur HTML | [`player.html`](data/audio/demo/player.html) |
-| Mur SVG (MVP) | ✅ | 8 visages 2D interactifs | [`wall.html`](data/audio/demo/wall.html) |
-| Mur 3D Three.js | ✅ | GLB réaliste, lip sync spectral, yeux shader | [`wall_3d.html`](data/audio/demo/wall_3d.html) |
+| Player audio | ✅ | 18 démos avec lecteur HTML | `player.html` |
+| Mur SVG (MVP) | ✅ | 8 visages 2D interactifs | `wall.html` |
+| Mur 3D Three.js | ✅ | GLB réaliste, lip sync spectral, yeux shader | `wall_3d.html` |
 | Yeux réalistes | ✅ | ShaderMaterial iris/pupille/reflet cornéen | |
 | Lip sync spectral | ✅ | FFT 5 bandes, détection phonétique (plosives, voyelles, fricatives) | |
 | Avatars diversifiés | ✅ | 8 peaux, genre M/F, architecture multi-modèles | |

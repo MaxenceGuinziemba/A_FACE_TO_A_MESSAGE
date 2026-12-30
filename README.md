@@ -20,7 +20,7 @@ python -m src.wall voices     # génère les voix (Internet requis)
 python -m src.wall serve      # ouvre le mur
 ```
 
-`select` a besoin de `data/processed/corpus.parquet`, produit par `notebooks/01_corpus.ipynb`. Le corpus n'est pas public.
+`select` a besoin de `data/processed/corpus.parquet`, produit par `notebooks/01_corpus.ipynb`. Le corpus n'est pas public : aucun témoignage ne doit entrer dans ce dépôt (`tests/test_privacy.py` le vérifie).
 
 | Sur l'installation | |
 |---|---|

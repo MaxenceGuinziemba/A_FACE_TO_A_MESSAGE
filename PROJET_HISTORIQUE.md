@@ -256,6 +256,8 @@ Chaque témoignage devient un **visage sculptural** qui parle avec sa propre voi
 
 📦 **Livrables** : `wall/`, `src/wall/`, `src/tts/visemes.py`, `docs/ARCHITECTURE.md`, 63 tests. Anciens prototypes dans `archive/`
 
+🔒 **Vie privée** : le dépôt étant public, les témoignages (voix, pages de démo, sorties de notebooks, citations) ont été retirés de tout l'historique git. Un test empêche leur retour
+
 ⚠️ **Non vérifié** : fluidité sur une vraie carte graphique, caméra avec de vrais visiteurs, émotions sans validation humaine
 
 ---
